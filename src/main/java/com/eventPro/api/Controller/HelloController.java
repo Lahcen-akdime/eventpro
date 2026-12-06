@@ -12,4 +12,9 @@ public class HelloController {
     public String hello(){
         return "Welcome to event pro app" ;
     }
+
+    @GetMapping("/api/v1/check-in")
+    public String checkIn(){
+        return "check in" ;
+    }
 }

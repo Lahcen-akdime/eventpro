@@ -24,6 +24,11 @@ public class UsersController {
         return userDto ;
     }
 
+    @GetMapping("/me")
+    public String me(){
+        return "my account" ;
+    }
+
 
 
 }
