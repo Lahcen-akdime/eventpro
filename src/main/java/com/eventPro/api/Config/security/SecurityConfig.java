@@ -1,5 +1,6 @@
 package com.eventPro.api.Config.security;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,7 +18,7 @@ import java.util.List;
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)throws Exception{
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfigurationSource corsConfigurationSource)throws Exception{
             http
                     .csrf(csrf->csrf.disable())
                     .sessionManagement(session->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -26,10 +27,15 @@ public class SecurityConfig {
 
                     .authorizeHttpRequests(auth->
 
+                            // client : get & post reservation
+                            // admin : get check-in
+                            // ORGANISER : post event
+
                             auth
-                                    .requestMatchers(HttpMethod.GET,"api/v1/events/**")
+                                    .requestMatchers(HttpMethod.GET,"/api/v1/events/**")
                                     .permitAll()
-                                    .requestMatchers(HttpMethod.POST,"api/v1/events").hasAnyRole(SecurityAuthorities.ORGANISER,SecurityAuthorities.ADMIN)
+
+                                    .requestMatchers(HttpMethod.POST,"/api/v1/events").hasAnyRole(SecurityAuthorities.ORGANISER,SecurityAuthorities.ADMIN)
 
                                     .requestMatchers(HttpMethod.PATCH,"/api/v1/events/*/publish").hasAnyRole(SecurityAuthorities.ORGANISER,SecurityAuthorities.ADMIN)
 
@@ -56,11 +62,12 @@ public class SecurityConfig {
                                     .anyRequest().authenticated())
 
                     .logout(logout->logout.permitAll()) ;
+            http.cors(cors->cors.configurationSource(corsConfigurationSource)) ;
         return http.build();
     }
 
     @Bean
-    public CorsConfigurationSource corsConfiguration(@Value("{eventpro.cors.allowed-origins:http://localhost:4200}") List<String> origins){
+    public CorsConfigurationSource corsConfigurationSource(@Value("${eventpro.cors.allowed-origins:http://localhost:4200}") List<String> origins){
         CorsConfiguration config = new CorsConfiguration() ;
         config.setAllowedOrigins(origins);
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));

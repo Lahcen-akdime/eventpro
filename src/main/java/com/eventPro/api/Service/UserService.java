@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.MethodNotAllowedException;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.security.Principal;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -49,6 +50,10 @@ public class UserService {
         }
 
     public static String getAuthenticatedEmail(HttpServletRequest request) {
+        Principal principal = request.getUserPrincipal();
+        if (principal != null && principal.getName() != null && !principal.getName().isBlank()) {
+            return principal.getName();
+        }
 
         HttpSession session = request.getSession(false);
 

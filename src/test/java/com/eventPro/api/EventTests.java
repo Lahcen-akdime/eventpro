@@ -120,6 +120,41 @@ class EventTests {
     }
 
     @Test
+    void postEventUsesAuthenticatedPrincipalEmail() throws Exception {
+        String email = "organizer@gmail.com";
+        when(eventService.create(any(EventCreateRequest.class), eq(email))).thenReturn(eventResponse);
+
+        mockMvc.perform(post("/api/v1/events")
+                        .principal(() -> email)
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "title": "CME1",
+                                  "description": "Linkedin",
+                                  "place": "Safi",
+                                  "capacite": 10,
+                                  "startDate": "2027-05-15T09:00:00",
+                                  "endDate": "2027-05-15T18:00:00",
+                                  "openDate": "2027-01-01T09:00:00",
+                                  "closeDate": "2027-05-15T08:00:00",
+                                  "categories": [
+                                    {
+                                      "name": "Standard",
+                                      "unitPrice": 10.00,
+                                      "totalQuantity": 10,
+                                      "MaxPerClient": 2
+                                    }
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value("CME1"));
+
+        verify(eventService).create(any(EventCreateRequest.class), eq(email));
+    }
+
+
+    @Test
     void publishEventTest() throws Exception {
         EventResponse publishedResponse = EventResponse.builder().id(eventId).title("CME").state(StatutEvenement.PUBLISHED)
                 .build();

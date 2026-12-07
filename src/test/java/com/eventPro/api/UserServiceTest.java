@@ -19,6 +19,7 @@ import org.mockito.quality.Strictness;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.security.Principal;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -190,6 +191,18 @@ class UserServiceTest {
         assertEquals("a@gmail.com", email);
         verify(request).getSession(false); // ne cree jamais de nouvelle session
         verify(request, never()).getSession();
+    }
+
+    @Test
+    void getAuthenticatedEmail_principalBasicAuth_retourneLeNom() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        Principal principal = () -> "organizer@gmail.com";
+        when(request.getUserPrincipal()).thenReturn(principal);
+
+        String email = UserService.getAuthenticatedEmail(request);
+
+        assertEquals("organizer@gmail.com", email);
+        verify(request, never()).getSession(false);
     }
 
     // =====================================================================
