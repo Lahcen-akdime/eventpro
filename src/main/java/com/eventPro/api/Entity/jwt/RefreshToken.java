@@ -28,8 +28,8 @@ public class RefreshToken {
     @Column(nullable = false)
     private Instant expiredAt ;
 
-    @Column(nullable = false)
-    private Boolean revoked ;
+    @Builder.Default
+    private Boolean revoked = false ;
 
     @Column(nullable = false)
     private Instant createdAt ;
