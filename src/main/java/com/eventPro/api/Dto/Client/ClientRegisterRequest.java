@@ -1,9 +1,7 @@
 package com.eventPro.api.Dto.Client;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
+import com.eventPro.api.Entity.Enum.Role;
+import jakarta.validation.constraints.*;
 import lombok.Builder;
 
 @Builder
@@ -18,5 +16,7 @@ public record ClientRegisterRequest(
         String phone ,
 
         @NotBlank @Size(max = 100 , min = 6)
-        String password
+        String password ,
+
+        @NotNull Role role
 ) {}
