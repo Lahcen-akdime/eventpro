@@ -37,6 +37,8 @@ public class SecurityConfig {
 
                                     .requestMatchers(HttpMethod.POST,"/api/v1/events").hasAnyRole(SecurityAuthorities.ORGANISER,SecurityAuthorities.ADMIN)
 
+                                    .requestMatchers(HttpMethod.GET,"/api/v1/organizers/test").hasRole(SecurityAuthorities.ORGANISER)
+
                                     .requestMatchers(HttpMethod.PATCH,"/api/v1/events/*/publish").hasAnyRole(SecurityAuthorities.ORGANISER,SecurityAuthorities.ADMIN)
 
                                     .requestMatchers(HttpMethod.POST,"/api/v1/clients/reservations").hasRole(SecurityAuthorities.CLIENT)

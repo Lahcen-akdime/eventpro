@@ -30,16 +30,6 @@ public class OrganizerController {
 
     private final OrganizerService organizerService;
 
-    @PostMapping
-    @Operation(summary = "Inscrire un nouvel organisateur")
-    @ResponseStatus(HttpStatus.CREATED)
-    public OrganizerResponse save( @Valid @RequestBody OrganizerRegisterRequest request, HttpServletRequest servletRequest) {
-        OrganizerResponse response = organizerService.save(request);
-        HttpSession session = servletRequest.getSession();
-        session.setAttribute("authEmail", response.email());
-        return response;
-    }
-
     @GetMapping("/me")
     @Operation(summary = "Consulter mon profil")
     public OrganizerResponse getMyProfile(HttpServletRequest request) {
@@ -74,6 +64,11 @@ public class OrganizerController {
     @Operation(summary = "Activer un organizateur")
     public OrganizerResponse desactivate(@PathVariable UUID id) {
         return organizerService.desactivate(id) ;
+    }
+
+    @GetMapping("/test")
+    public String test(){
+        return "test passed" ;
     }
 
 

@@ -36,7 +36,6 @@ public class AuthService {
     private final JwtService jwtService ;
     private final RefreshTokenService refTokenService ;
     private final JwtProperties jwtProperties;
-    private final RefreshTokenRepository refreshTokenRepository;
 
     @Transactional
     public UserDto register(RegisterRequest request){

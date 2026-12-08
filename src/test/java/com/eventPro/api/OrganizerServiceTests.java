@@ -72,43 +72,7 @@ class OrganizerServiceTests {
         return o;
     }
 
-    // =====================================================================
-    // save
-    // =====================================================================
-    @Test
-    void save_valide_metLEmailEnMinuscules_hashLePassword_etDonneLeRoleOrganiser() {
-        // ARRANGE
-        OrganizerRegisterRequest request = OneRegisterRequest("ORGA@Gmail.COM", "12345678");
-        Organizer organizer = mock(Organizer.class);
-        Organizer saved = mock(Organizer.class);
-        OrganizerResponse response = mock(OrganizerResponse.class);
-        when(userJpaRepository.existsByEmailIgnoreCase("orga@gmail.com")).thenReturn(false);
-        when(organizerMapper.toEntity(request)).thenReturn(organizer);
-        when(passwordEncoder.encode("12345678")).thenReturn("hash123");
-        when(organizerJpaRepository.save(organizer)).thenReturn(saved);
-        when(organizerMapper.toDtoResponse(saved)).thenReturn(response);
 
-        // ACT
-        OrganizerResponse result = organizerService.save(request);
-
-        // ASSERT
-        assertSame(response, result);
-        verify(organizer).setEmail("orga@gmail.com");  // email en minuscules
-        verify(organizer).setPassword("hash123");      // jamais le password en clair
-        verify(organizer).setRole(Role.ORGANISER);
-        verify(organizerJpaRepository).save(organizer);
-    }
-
-    @Test
-    void save_emailDejaUtilise_EmailAlreadyExist_sansRienSauvegarder() {
-        OrganizerRegisterRequest request = OneRegisterRequest("orga@gmail.com", "12345678");
-        when(userJpaRepository.existsByEmailIgnoreCase("orga@gmail.com")).thenReturn(true);
-
-        assertThrows(EmailAlreadyExistException.class, () -> organizerService.save(request));
-
-        verifyNoInteractions(organizerMapper, passwordEncoder);
-        verify(organizerJpaRepository, never()).save(any());
-    }
 
     // =====================================================================
     // getMyProfile

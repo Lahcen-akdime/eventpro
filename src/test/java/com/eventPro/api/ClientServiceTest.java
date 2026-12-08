@@ -81,40 +81,6 @@ class ClientServiceTest {
     // =====================================================================
     // save
     // =====================================================================
-    @Test
-    void save_valide_metLEmailEnMinuscules_hashLePassword_etDonneLeRoleClient() {
-        // ARRANGE
-        ClientRegisterRequest request = OneRegisterRequest("CLIENT@Gmail.COM", "12345678");
-        Client client = mock(Client.class);
-        Client saved = mock(Client.class);
-        ClientResponse response = mock(ClientResponse.class);
-        when(userJpaRepository.existsByEmailIgnoreCase("client@gmail.com")).thenReturn(false);
-        when(clientMapper.toEntity(request)).thenReturn(client);
-        when(passwordEncoder.encode("12345678")).thenReturn("hash123");
-        when(clientJpaRepository.save(client)).thenReturn(saved);
-        when(clientMapper.toDtoResponse(saved)).thenReturn(response);
-
-        // ACT
-        ClientResponse result = clientService.save(request);
-
-        // ASSERT
-        assertSame(response, result);
-        verify(client).setEmail("client@gmail.com"); // email en minuscules
-        verify(client).setPassword("hash123");       // jamais le password en clair
-        verify(client).setRole(Role.CLIENT);
-        verify(clientJpaRepository).save(client);
-    }
-
-    @Test
-    void save_emailDejaUtilise_EmailAlreadyExist_sansRienSauvegarder() {
-        ClientRegisterRequest request = OneRegisterRequest("client@gmail.com", "12345678");
-        when(userJpaRepository.existsByEmailIgnoreCase("client@gmail.com")).thenReturn(true);
-
-        assertThrows(EmailAlreadyExistException.class, () -> clientService.save(request));
-
-        verifyNoInteractions(clientMapper, passwordEncoder);
-        verify(clientJpaRepository, never()).save(any());
-    }
 
     // =====================================================================
     // getMyProfile

@@ -28,15 +28,6 @@ public class ClientController {
     private final ClientService clientService;
     private final UserService userService;
 
-    @PostMapping
-    @Operation(summary = "Inscrire un nouveau client")
-    @ResponseStatus(HttpStatus.CREATED)
-    public ClientResponse save(
-            @Valid @RequestBody ClientRegisterRequest request,HttpServletRequest servletRequest) {
-        ClientResponse clientResponse =  clientService.save(request);
-        UserService.saveEmailInSession(clientResponse.email(),servletRequest);
-        return clientResponse ;
-    }
 
     @GetMapping("/me")
     @ResponseStatus(HttpStatus.ACCEPTED)
