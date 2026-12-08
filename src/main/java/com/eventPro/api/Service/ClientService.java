@@ -3,6 +3,7 @@ package com.eventPro.api.Service;
 import com.eventPro.api.Dto.Client.ClientRegisterRequest;
 import com.eventPro.api.Dto.Client.ClientResponse;
 import com.eventPro.api.Dto.Client.ClientUpdateRequest;
+import com.eventPro.api.Dto.User.UserDto;
 import com.eventPro.api.Entity.Client;
 import com.eventPro.api.Exception.EmailAlreadyExistException;
 import com.eventPro.api.Exception.EmailNotFoundException;
@@ -35,16 +36,17 @@ public class ClientService {
     private final ClientMapper clientMapper ;
 
     @Transactional
-    public ClientResponse save(ClientRegisterRequest clientRegisterRequest){
-        String email = clientRegisterRequest.email().toLowerCase(Locale.ROOT) ;
+    public ClientResponse save(UserDto userDto,String password,String phone){
+        String email = userDto.email().toLowerCase(Locale.ROOT) ;
         if(userJpaRepository.existsByEmailIgnoreCase(email)){
             throw new EmailAlreadyExistException("email est deja appartient a un utilisateur ");
         }
 
-        Client client = clientMapper.toEntity(clientRegisterRequest) ;
+        Client client = clientMapper.toEntity(userDto) ;
         client.setEmail(email);
-        client.setPassword(passwordEncoder.encode(clientRegisterRequest.password()));
+        client.setPassword(password) ;
         client.setRole(Role.CLIENT) ;
+        client.setPhone(phone);
 
         Client saved = clientJpaRepository.save(client);
         System.out.println("client inscrit : "+saved.getId());

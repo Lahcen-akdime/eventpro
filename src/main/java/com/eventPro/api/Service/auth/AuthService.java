@@ -1,0 +1,83 @@
+package com.eventPro.api.Service.auth;
+
+import com.eventPro.api.Config.security.jwt.JwtProperties;
+import com.eventPro.api.Config.security.jwt.JwtService;
+import com.eventPro.api.Config.security.jwt.RefreshTokenService;
+import com.eventPro.api.Dto.Client.ClientRegisterRequest;
+import com.eventPro.api.Dto.Jwt.AuthResponse;
+import com.eventPro.api.Dto.Organizer.OrganizerRegisterRequest;
+import com.eventPro.api.Dto.User.RegisterRequest;
+import com.eventPro.api.Dto.User.UserDto;
+import com.eventPro.api.Dto.User.UserLoginRequest;
+import com.eventPro.api.Entity.Enum.Role;
+import com.eventPro.api.Entity.User;
+import com.eventPro.api.Exception.EmailAlreadyExistException;
+import com.eventPro.api.Exception.InvalidCredantialsException;
+import com.eventPro.api.Exception.InvalidOperationException;
+import com.eventPro.api.Repository.UserJpaRepository;
+import com.eventPro.api.Service.ClientService;
+import com.eventPro.api.Service.OrganizerService;
+import lombok.Builder;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    private final UserJpaRepository userJpaRepository ;
+    private final PasswordEncoder passwordEncoder ;
+    private final ClientService clientService ;
+    private final OrganizerService organizerService ;
+    private final JwtService jwtService ;
+    private final RefreshTokenService refToken ;
+    private final JwtProperties jwtProperties;
+
+    @Transactional
+    public UserDto register(RegisterRequest request){
+        if (request.role() != Role.CLIENT && request.role() != Role.ORGANISER){
+            throw new InvalidOperationException("ce utilisateur n'est pas client ou organisateur");
+        }
+        if (userJpaRepository.existsByEmailIgnoreCase(request.email())){
+            throw new EmailAlreadyExistException(request.email());
+        }
+
+        String hashedPassword = passwordEncoder.encode(request.password()) ;
+
+        UserDto userDto = UserDto.builder().name(request.name()).email(request.email()).build() ;
+
+        if(request.role().equals(Role.CLIENT)){
+            clientService.save(userDto,hashedPassword,request.phone()) ;
+        }
+        if (request.role().equals(Role.ORGANISER)){
+            organizerService.save(userDto,hashedPassword) ;
+        }
+        return userDto ;
+    }
+
+    @Transactional
+    public AuthResponse login(UserLoginRequest request){
+        User user = userJpaRepository.findByEmailIgnoreCase(request.email())
+                .filter(u -> u.getIsActive().equals(true))
+                .orElseThrow(()->new InvalidCredantialsException("ce compte est desactive"));
+
+        if (!passwordEncoder.matches(request.password(), user.getPassword())){
+            throw new InvalidCredantialsException("le mot de passe est incorrect");
+        }
+        return buildAccessAndRefreshToken(user);
+    }
+
+
+    private AuthResponse buildAccessAndRefreshToken(User user){
+        return new AuthResponse(jwtService.generateAccessToken(user),
+                                refToken.create(user),"Bearer",
+                                jwtProperties.accessExpirationMs()
+        ) ;
+    }
+
+
+
+
+}

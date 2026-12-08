@@ -3,6 +3,7 @@ package com.eventPro.api.Service;
 import com.eventPro.api.Dto.Organizer.OrganizerRegisterRequest;
 import com.eventPro.api.Dto.Organizer.OrganizerResponse;
 import com.eventPro.api.Dto.Organizer.OrganizerUpdateRequest;
+import com.eventPro.api.Dto.User.UserDto;
 import com.eventPro.api.Entity.Enum.Role;
 import com.eventPro.api.Entity.Organizer;
 import com.eventPro.api.Exception.EmailNotFoundException;
@@ -32,18 +33,18 @@ public class OrganizerService {
     private final OrganizerMapper organizerMapper;
 
     @Transactional
-    public OrganizerResponse save(OrganizerRegisterRequest request) {
+    public OrganizerResponse save(UserDto userDto,String hashedPassword) {
 
-        String email = request.email().toLowerCase(Locale.ROOT);
+        String email = userDto.email().toLowerCase(Locale.ROOT);
 
         if (userJpaRepository.existsByEmailIgnoreCase(email)) {
             throw new EmailAlreadyExistException("Cet email appartient deja à un utilisateur");
         }
 
-        Organizer organizer = organizerMapper.toEntity(request);
+        Organizer organizer = organizerMapper.toEntity(userDto);
 
         organizer.setEmail(email);
-        organizer.setPassword(passwordEncoder.encode(request.password()));
+        organizer.setPassword(hashedPassword);
         organizer.setRole(Role.ORGANISER);
 
         Organizer saved = organizerJpaRepository.save(organizer);

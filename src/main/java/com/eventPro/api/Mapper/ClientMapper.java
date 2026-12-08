@@ -3,6 +3,7 @@ package com.eventPro.api.Mapper;
 import com.eventPro.api.Dto.Client.ClientRegisterRequest;
 import com.eventPro.api.Dto.Client.ClientResponse;
 import com.eventPro.api.Dto.Client.ClientUpdateRequest;
+import com.eventPro.api.Dto.User.UserDto;
 import com.eventPro.api.Entity.Client;
 import org.mapstruct.*;
 
@@ -18,7 +19,7 @@ public interface ClientMapper {
             @Mapping(target = "id",ignore = true),
             @Mapping(target = "role",ignore = true),
     })
-    Client toEntity(ClientRegisterRequest request) ;
+    Client toEntity(UserDto userDto) ;
 
     Client toUpdateEntity(ClientUpdateRequest request) ;
 
