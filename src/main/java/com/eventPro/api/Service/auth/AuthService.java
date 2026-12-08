@@ -11,9 +11,11 @@ import com.eventPro.api.Dto.User.UserDto;
 import com.eventPro.api.Dto.User.UserLoginRequest;
 import com.eventPro.api.Entity.Enum.Role;
 import com.eventPro.api.Entity.User;
+import com.eventPro.api.Entity.jwt.RefreshToken;
 import com.eventPro.api.Exception.EmailAlreadyExistException;
 import com.eventPro.api.Exception.InvalidCredantialsException;
 import com.eventPro.api.Exception.InvalidOperationException;
+import com.eventPro.api.Repository.RefreshTokenRepository;
 import com.eventPro.api.Repository.UserJpaRepository;
 import com.eventPro.api.Service.ClientService;
 import com.eventPro.api.Service.OrganizerService;
@@ -32,8 +34,9 @@ public class AuthService {
     private final ClientService clientService ;
     private final OrganizerService organizerService ;
     private final JwtService jwtService ;
-    private final RefreshTokenService refToken ;
+    private final RefreshTokenService refTokenService ;
     private final JwtProperties jwtProperties;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     @Transactional
     public UserDto register(RegisterRequest request){
@@ -72,12 +75,17 @@ public class AuthService {
 
     private AuthResponse buildAccessAndRefreshToken(User user){
         return new AuthResponse(jwtService.generateAccessToken(user),
-                                refToken.create(user),"Bearer",
+                refTokenService.create(user),"Bearer",
                                 jwtProperties.accessExpirationMs()
         ) ;
     }
 
+    public void logout(String refreshToken){
+        refTokenService.revoke(refreshToken);
+    }
 
-
+    public AuthResponse refresh(String reTo){
+        return buildAccessAndRefreshToken(refTokenService.consume(reTo).getUser()) ;
+    }
 
 }
