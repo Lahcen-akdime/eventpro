@@ -69,11 +69,15 @@ public class SecurityConfig {
 
                                     .requestMatchers("/api/v1/organizers/**").hasRole(SecurityAuthorities.ORGANISER)
 
+                                    .requestMatchers("/api/v1/users/register").permitAll()
+
+                                    .requestMatchers("/api/v1/users/login").permitAll()
+
                                     .anyRequest().authenticated())
                                     .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
 
-                                    .logout(logout->logout.permitAll()) ;
-            http
+                                    .logout(logout->logout.permitAll())
+
                     .cors(cors->cors.configurationSource(corsConfigurationSource))
                     .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(deniedHandler));
         return http.build();

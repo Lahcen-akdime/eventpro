@@ -24,10 +24,10 @@ public class UsersController {
 
     @PostMapping("/login")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public UserDto login(@RequestBody @Valid UserLoginRequest request, HttpServletRequest servletRequest){
-        UserDto userDto = userService.login(request.email(),request.password()) ;
+    public AuthResponse login(@RequestBody @Valid UserLoginRequest request, HttpServletRequest servletRequest){
+        AuthResponse authResponse = authService.login(request) ;
         UserService.saveEmailInSession(request.email(),servletRequest);
-        return userDto ;
+        return authResponse ;
     }
 
     @PostMapping("/register") @ResponseStatus(HttpStatus.CREATED)
