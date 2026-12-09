@@ -41,6 +41,7 @@ services:
       ADMIN_NAME: "${ADMIN_NAME:?ADMIN_NAME manquant}"
       ADMIN_EMAIL: "${ADMIN_EMAIL:?ADMIN_EMAIL manquant}"
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:?ADMIN_PASSWORD manquant}"
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET inconnue}"
       JPA_DDL_AUTO: ${JPA_DDL_AUTO:-update}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
@@ -50,7 +51,7 @@ services:
     tmpfs:
       - /tmp                             # ...sauf /tmp (en mémoire), dont Tomcat a besoin
     cap_drop:
-      - ALL                              # aucune capacité Linux spéciale
+      - ALL
     security_opt:
       - no-new-privileges:true
     stop_grace_period: 40s               # laisse finir les requêtes en cours (arrêt propre de Spring : 30 s)
