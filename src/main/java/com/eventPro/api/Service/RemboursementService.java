@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -42,6 +43,7 @@ public class RemboursementService {
     private final ClientService clientService ;
     private final Clock clock ;
 
+    @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
     public RemboursementResponse refund(UUID reservationId,RemboursementRequest request,HttpServletRequest httpServlet)    {
         LocalDateTime now = LocalDateTime.now(clock);
         Client client = clientService.getAuthaunticatedClient(httpServlet);
@@ -88,6 +90,7 @@ public class RemboursementService {
                                         .orElseThrow(()->new ResourceNotFoundException("Aucun reservation avec ce id")) ;
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
     public Page<RemboursementResponse> list(Pageable pageable,HttpServletRequest httpServlet){
         Client client =  clientService.getAuthaunticatedClient(httpServlet) ;
         Page<Remboursement> remboursments =
@@ -95,6 +98,7 @@ public class RemboursementService {
         return remboursments.map(remboursementMapper::toResponse);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     public Page<RemboursementResponse> fullList(Pageable pageable,HttpServletRequest httpServlet){
         Page<Remboursement> remboursments = remboursementJpaRepository.findAll(pageable) ;
         return remboursments.map(remboursementMapper::toResponse);

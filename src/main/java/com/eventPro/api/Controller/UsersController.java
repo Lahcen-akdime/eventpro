@@ -25,9 +25,7 @@ public class UsersController {
     @PostMapping("/login")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public AuthResponse login(@RequestBody @Valid UserLoginRequest request, HttpServletRequest servletRequest){
-        AuthResponse authResponse = authService.login(request) ;
-        UserService.saveEmailInSession(request.email(),servletRequest);
-        return authResponse ;
+        return authService.login(request) ;
     }
 
     @PostMapping("/register") @ResponseStatus(HttpStatus.CREATED)

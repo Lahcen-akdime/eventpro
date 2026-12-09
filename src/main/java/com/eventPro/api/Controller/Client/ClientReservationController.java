@@ -44,7 +44,6 @@ public class ClientReservationController {
         return reservationService.getById(reservationId) ;
     }
 
-
     @PostMapping("/{reservationId}/cancel")
     @Operation(summary = "Annuler une réservation en attente de paiement")
     @ResponseStatus

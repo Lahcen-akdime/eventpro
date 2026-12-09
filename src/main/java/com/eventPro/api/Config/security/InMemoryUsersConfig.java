@@ -21,7 +21,8 @@ public class InMemoryUsersConfig {
         List<UserDetails> users = List.of(
                 createUser("admin","Admin@123",SecurityAuthorities.ADMIN,passwordEncoder),
                 createUser("organisateur","Orga@123",SecurityAuthorities.ORGANISER,passwordEncoder),
-                createUser("client", "Client@123", SecurityAuthorities.CLIENT,passwordEncoder)
+                createUser("client", "Client@123", SecurityAuthorities.CLIENT,passwordEncoder),
+                createUser("agent", "Agent@123", SecurityAuthorities.CLIENT,passwordEncoder)
         );
         return new InMemoryUserDetailsManager(users) ;
     }

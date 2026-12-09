@@ -1,5 +1,6 @@
 package com.eventPro.api.Service;
 
+import com.eventPro.api.Config.security.Helper.CurrentUser;
 import com.eventPro.api.Dto.User.UserDto;
 import com.eventPro.api.Entity.User;
 import com.eventPro.api.Exception.AccessDeniedException;
@@ -50,23 +51,7 @@ public class UserService {
         }
 
     public static String getAuthenticatedEmail(HttpServletRequest request) {
-        Principal principal = request.getUserPrincipal();
-        if (principal != null && principal.getName() != null && !principal.getName().isBlank()) {
-            return principal.getName();
-        }
-
-        HttpSession session = request.getSession(false);
-
-        if (session == null || session.getAttribute("authEmail") == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, " connecter s'il vous plis");
-        }
-
-        return (String) session.getAttribute("authEmail");
-    }
-
-    public static void saveEmailInSession(String email , HttpServletRequest servletRequest){
-        HttpSession session = servletRequest.getSession() ;
-        session.setAttribute("authEmail",email);
+        return (String) CurrentUser.email() ;
     }
 
     public void checkIsActive(String email){

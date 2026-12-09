@@ -25,6 +25,7 @@ import com.eventPro.api.Utils.TicketCodeGenerator;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,6 +52,7 @@ public class PaimentService {
     private final PaiementMapper paiementMapper ;
 
     @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
     public PaimentResponse pay(UUID reservationId, PaimentRequest request,HttpServletRequest httpRequest){
 
         LocalDateTime now = LocalDateTime.now(clock) ;
@@ -139,6 +141,7 @@ public class PaimentService {
         return paiementMapper.toResponse(finalSaved, finalTickets);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
     public PaimentResponse getById(UUID paimentId, HttpServletRequest httpRequest){
         Client client = clientService.getAuthaunticatedClient(httpRequest);
         Paiment paiment = paimentJpaRepository.findById(paimentId).orElseThrow(() -> new ResourceNotFoundException("Paiement not fount"));

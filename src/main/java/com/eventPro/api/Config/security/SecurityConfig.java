@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -20,10 +21,15 @@ import java.util.List;
 
 @Configuration
 @RequiredArgsConstructor
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final RestAuthenticationEntryPoint entryPoint ;
     private final RestAccessDeniedHandler deniedHandler ;
+    private final String ADMIN = SecurityAuthorities.ADMIN ;
+    private final String AGENT = SecurityAuthorities.AGENT ;
+    private final String CLIENT = SecurityAuthorities.CLIENT ;
+    private final String ORGANISER = SecurityAuthorities.ORGANISER ;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfigurationSource corsConfigurationSource, JwtService jwtService)throws Exception{
@@ -40,38 +46,37 @@ public class SecurityConfig {
                             // ORGANISER : post event
 
                             auth
-                                    .requestMatchers(HttpMethod.GET,"/api/v1/events/**")
-                                    .permitAll()
+                                    .requestMatchers("/api/auth/**").permitAll()
+                                    .requestMatchers(HttpMethod.GET, "/", "/actuator/health").permitAll()
+                                    .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll() // désactivés en prod par propriété
+                                    .requestMatchers(HttpMethod.GET, "/api/v1/events", "/api/v1/events/*").permitAll()
 
-                                    .requestMatchers(HttpMethod.POST,"/api/v1/events").hasAnyRole(SecurityAuthorities.ORGANISER,SecurityAuthorities.ADMIN)
+                                    .requestMatchers("/api/v1/admin/**").hasRole(ADMIN)
+                                    .requestMatchers(HttpMethod.POST, "/api/v1/clients", "/api/v1/organizers").hasRole(ADMIN)
+                                    .requestMatchers(HttpMethod.GET, "/api/v1/clients", "/api/v1/organizers").hasRole(ADMIN)
+                                    .requestMatchers(HttpMethod.PATCH,
+                                            "/api/v1/clients/*/activate", "/api/v1/clients/*/desactivate",
+                                            "/api/v1/organizers/*/activate", "/api/v1/organizers/*/desactivate").hasRole(ADMIN)
 
-                                    .requestMatchers(HttpMethod.GET,"/api/v1/organizers/test").hasRole(SecurityAuthorities.ORGANISER)
+                                    .requestMatchers(HttpMethod.POST, "/api/v1/events/*/tickets/verify", "/api/v1/events/*/tickets/scan")
+                                    .hasAnyRole(AGENT, ADMIN)
 
-                                    .requestMatchers(HttpMethod.PATCH,"/api/v1/events/*/publish").hasAnyRole(SecurityAuthorities.ORGANISER,SecurityAuthorities.ADMIN)
+                                    .requestMatchers(HttpMethod.POST, "/api/v1/events").hasAnyRole(ORGANISER, ADMIN)
+                                    .requestMatchers(HttpMethod.PUT, "/api/v1/events/*").hasAnyRole(ORGANISER, ADMIN)
+                                    .requestMatchers(HttpMethod.PATCH, "/api/v1/events/*/publish", "/api/v1/events/*/cancel").hasAnyRole(ORGANISER, ADMIN)
+                                    .requestMatchers(HttpMethod.POST, "/api/v1/organizers/promotions").hasAnyRole(ORGANISER, ADMIN)
+                                    .requestMatchers(HttpMethod.PUT, "/api/v1/organizers/promotions/*").hasAnyRole(ORGANISER, ADMIN)
+                                    .requestMatchers(HttpMethod.GET, "/api/v1/organizers/promotions", "/api/v1/organizers/promotions/*").authenticated()
 
-                                    .requestMatchers(HttpMethod.POST,"/api/v1/clients/reservations").hasRole(SecurityAuthorities.CLIENT)
-
-                                    .requestMatchers(HttpMethod.GET,"/api/v1/clients/reservations").hasAnyRole(SecurityAuthorities.CLIENT,SecurityAuthorities.ADMIN)
-
-                                    .requestMatchers(HttpMethod.POST,"/api/v1/clients/{clientId}/reservations/*/payments").hasRole(SecurityAuthorities.CLIENT)
-
-                                    .requestMatchers(HttpMethod.GET,"/api/v1/clients/{clientId}/payments/**").hasAnyRole(SecurityAuthorities.CLIENT,SecurityAuthorities.ADMIN)
-
-                                    .requestMatchers(HttpMethod.POST,"/api/v1/clients/reservations/{reservationId}/refunds").hasAnyRole(SecurityAuthorities.CLIENT,SecurityAuthorities.ADMIN)
-
-                                    .requestMatchers(HttpMethod.GET,"/api/v1/check-in").hasRole(SecurityAuthorities.ADMIN)
-
-                                    .requestMatchers("/api/v1/admin/**").hasRole(SecurityAuthorities.ADMIN)
+                                    .requestMatchers(HttpMethod.GET, "/api/v1/clients/reservations/search").hasRole(ADMIN)
+                                    .requestMatchers("/api/v1/clients/reservations/**").hasAnyRole(CLIENT, ADMIN)
+                                    .requestMatchers("/api/v1/clients/*/reservations/*/payments", "/api/v1/clients/*/payments/*").hasAnyRole(CLIENT, ADMIN)
+                                    .requestMatchers("/api/v1/clients/refunds", "/api/v1/clients/refunds/*").hasAnyRole(CLIENT, ADMIN)
+                                    .requestMatchers(HttpMethod.GET, "/api/v1/clients/*/tickets").hasAnyRole(CLIENT, ORGANISER, AGENT, ADMIN)
 
                                     .requestMatchers(HttpMethod.GET, "/api/v1/users/me").authenticated()
-
-                                    .requestMatchers("/api/v1/clients/**").hasRole(SecurityAuthorities.CLIENT)
-
-                                    .requestMatchers("/api/v1/organizers/**").hasRole(SecurityAuthorities.ORGANISER)
-
-                                    .requestMatchers("/api/v1/users/register").permitAll()
-
-                                    .requestMatchers("/api/v1/users/login").permitAll()
+                                    .requestMatchers("/api/v1/clients/**").hasRole(CLIENT)
+                                    .requestMatchers("/api/v1/organizers/**").hasRole(ORGANISER)
 
                                     .anyRequest().authenticated())
                                     .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)

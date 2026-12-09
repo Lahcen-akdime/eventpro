@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,6 +51,7 @@ public class ReservationService {
     private final Clock clock;
 
     @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
     public ReservationResponse create( ReservationCreateRequest request , HttpServletRequest servletRequest){
         // User get and check
         String email = UserService.getAuthenticatedEmail(servletRequest) ;
@@ -123,6 +125,7 @@ public class ReservationService {
     }
 
     @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
     public Page<ReservationResponse> getMyReservations(Pageable pageable, HttpServletRequest servletRequest){
         String email = UserService.getAuthenticatedEmail(servletRequest) ;
         Client client = clientService.findByEmail(email) ;
@@ -130,6 +133,7 @@ public class ReservationService {
     }
 
     @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
     public ReservationResponse getById(UUID id){
         Optional<Reservation> reservation = reservationJpaRepository.findById(id) ;
         if(!reservation.isPresent()){
@@ -148,6 +152,7 @@ public class ReservationService {
     }
 
     @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
     public void cancel(UUID reservationId){
         Reservation reservation = findById(reservationId) ;
         reservation.cancel() ;

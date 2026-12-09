@@ -14,6 +14,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -29,6 +30,7 @@ public class PromotionService {
     private final EventService eventService ;
 
     @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
     public PromotionResponse create(PromotionCreateRequest request){
         Event event = eventService.findEvent(request.event_id()) ;
         Promotion promotion = Promotion.builder().code(request.code())
@@ -68,6 +70,8 @@ public class PromotionService {
                 .orElseThrow(() -> new InvalidOperationException("Code promo invalide"));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
+    @Transactional
     public PromotionResponse update(UUID id , PromotionUpdateRequest request){
         Promotion promotion = findById(id) ;
         promotion.setStartDate(request.startDate());

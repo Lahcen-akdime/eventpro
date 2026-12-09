@@ -8,5 +8,6 @@ public final class SecurityAuthorities {
     public static final String ADMIN = "ADMIN";
     public static final String ORGANISER = "ORGANISER";
     public static final String CLIENT = "CLIENT";
+    public static final String AGENT = "AGENT";
 
 }

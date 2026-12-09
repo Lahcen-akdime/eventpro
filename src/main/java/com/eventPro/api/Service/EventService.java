@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -46,6 +47,7 @@ public class EventService {
 
 
     @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
     public EventResponse create(EventCreateRequest request, String email) {
         DateUtils.validateDates(request.startDate(), request.endDate());
         DateUtils.validateDates(request.openDate(), request.closeDate());
@@ -76,6 +78,7 @@ public class EventService {
                 .map(eventMapper::toResponse);
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
     @Transactional
     public EventResponse update(UUID id, EventUpdateRequest request) {
         Event event = findEvent(id);
@@ -90,6 +93,7 @@ public class EventService {
         );
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
     @Transactional
     public EventResponse publish(UUID id) {
         Event event = findEvent(id);
@@ -100,6 +104,7 @@ public class EventService {
         return eventMapper.toResponse(eventJpaRepository.save(event));
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
     @Transactional
     public EventResponse cancel(UUID id) {
         Event event = findEvent(id);

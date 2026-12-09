@@ -8,6 +8,7 @@ import com.eventPro.api.Entity.Enum.TicketStatus;
 import com.eventPro.api.Entity.Ticket;
 import com.eventPro.api.Exception.InvalidOperationException;
 import com.eventPro.api.Exception.ResourceNotFoundException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
@@ -31,12 +32,14 @@ public class TicketService {
     private final ClientService clientService ;
     private final Clock clock;
 
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','CLIENT','AGENT')")
     public List<com.eventPro.api.Dto.Ticket.TicketResponse> getAll(HttpServletRequest servletRequest) {
         Client client = clientService.getAuthaunticatedClient(servletRequest);
         return ticketJpaRepository.findAllByClientId(client.getId()).stream().map(ticketMapper::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('ADMIN','AGENT')")
     public TicketVerificationResponse verify(UUID eventId, String code) {
         Ticket ticket = ticketJpaRepository.findByCode(code)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket not found"));
@@ -47,6 +50,7 @@ public class TicketService {
     }
 
     @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN','AGENT')")
     public TicketVerificationResponse scan(UUID eventId, String code) {
         Ticket ticket = ticketJpaRepository.findByCodeForUpdate(code)
                 .orElseThrow(() -> new ResourceNotFoundException("Ticket not found"));

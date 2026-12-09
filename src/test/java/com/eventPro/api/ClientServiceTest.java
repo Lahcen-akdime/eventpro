@@ -286,47 +286,5 @@ class ClientServiceTest {
     }
 
     // =====================================================================
-    // getAuthaunticatedClient
-    // userService.getAuthenticatedEmail(...) est STATIQUE : meme sur le mock userService, c'est la vraie
-    // methode qui s'execute. On lui donne donc une vraie session (mock de HttpSession) dans la requete.
-    // =====================================================================
-    @Test
-    void getAuthaunticatedClient_sessionValide_retourneLeClientConnecte() {
-        // ARRANGE
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpSession session = mock(HttpSession.class);
-        Client client = mock(Client.class);
-        when(request.getSession(false)).thenReturn(session);
-        when(session.getAttribute("authEmail")).thenReturn("client@gmail.com");
-        when(clientJpaRepository.findByEmail("client@gmail.com")).thenReturn(Optional.of(client));
 
-        // ACT
-        Client result = clientService.getAuthaunticatedClient(request);
-
-        // ASSERT
-        assertSame(client, result);
-    }
-
-    @Test
-    void getAuthaunticatedClient_emailDeSessionSansClient_EmailNotFound() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        HttpSession session = mock(HttpSession.class);
-        when(request.getSession(false)).thenReturn(session);
-        when(session.getAttribute("authEmail")).thenReturn("x@gmail.com");
-        when(clientJpaRepository.findByEmail("x@gmail.com")).thenReturn(Optional.empty());
-
-        assertThrows(EmailNotFoundException.class, () -> clientService.getAuthaunticatedClient(request));
-    }
-
-    @Test
-    void getAuthaunticatedClient_pasConnecte_401_sansChercherLeClient() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getSession(false)).thenReturn(null); // aucune session
-
-        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                () -> clientService.getAuthaunticatedClient(request));
-
-        assertEquals(401, ex.getStatusCode().value());
-        verifyNoInteractions(clientJpaRepository);
-    }
 }
