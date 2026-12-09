@@ -70,11 +70,12 @@ public class SecurityConfig {
                                     .requestMatchers("/api/v1/organizers/**").hasRole(SecurityAuthorities.ORGANISER)
 
                                     .anyRequest().authenticated())
+                                    .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
 
                                     .logout(logout->logout.permitAll()) ;
-            http.cors(cors->cors.configurationSource(corsConfigurationSource))
-                    .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(deniedHandler))
-                    .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class) ;
+            http
+                    .cors(cors->cors.configurationSource(corsConfigurationSource))
+                    .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(deniedHandler));
         return http.build();
     }
 

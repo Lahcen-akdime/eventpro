@@ -40,7 +40,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             } catch (JwtException | IllegalStateException e) {
                 SecurityContextHolder.clearContext();
             }
-            filterChain.doFilter(request,response);
         }
+            filterChain.doFilter(request,response);
     }
 }
