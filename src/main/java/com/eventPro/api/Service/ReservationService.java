@@ -1,5 +1,6 @@
 package com.eventPro.api.Service;
 
+import com.eventPro.api.Config.security.Helper.CurrentUser;
 import com.eventPro.api.Dto.Reservation.ReservationCreateRequest;
 import com.eventPro.api.Dto.Reservation.ReservationResponse;
 import com.eventPro.api.Config.ReservationProperties;
@@ -7,10 +8,7 @@ import com.eventPro.api.Entity.*;
 import com.eventPro.api.Entity.Enum.StatutReservation;
 import com.eventPro.api.Entity.Reservation.LigneReservation;
 import com.eventPro.api.Entity.Reservation.Reservation;
-import com.eventPro.api.Exception.AucuneReservationTrouveeException;
-import com.eventPro.api.Exception.InsufficientStockException;
-import com.eventPro.api.Exception.InvalidOperationException;
-import com.eventPro.api.Exception.InvalidVDataException;
+import com.eventPro.api.Exception.*;
 import com.eventPro.api.Mapper.ReservationMapper;
 import com.eventPro.api.Repository.ReservationJpaRepository;
 import com.eventPro.api.Repository.ReservationLineJpaRepository;
@@ -134,12 +132,26 @@ public class ReservationService {
 
     @Transactional
     @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
-    public ReservationResponse getById(UUID id){
-        Optional<Reservation> reservation = reservationJpaRepository.findById(id) ;
-        if(!reservation.isPresent()){
-            throw new InvalidVDataException("reservation not found") ;
+    public ReservationResponse getById(UUID id) {
+        Reservation r = findById(id);
+        isForOwnerOrAdmin(r);
+        return reservationMapper.toResponse(r);
+    }
+
+    @Transactional
+    @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
+    public void cancel(UUID reservationId) {
+        Reservation r = findById(reservationId);
+        isForOwnerOrAdmin(r);
+        r.cancel();
+        reservationJpaRepository.save(r);
+    }
+
+    private void isForOwnerOrAdmin(Reservation r) {
+        if (CurrentUser.isAdmin()) return;
+        if (!r.getClient().getId().equals(CurrentUser.id())) {
+            throw new AccessDeniedException("Vous n'avez pas accès à cette réservation");
         }
-        return reservationMapper.toResponse(reservation.get()) ;
     }
 
     @Transactional
@@ -151,13 +163,6 @@ public class ReservationService {
         return reservation.get() ;
     }
 
-    @Transactional
-    @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
-    public void cancel(UUID reservationId){
-        Reservation reservation = findById(reservationId) ;
-        reservation.cancel() ;
-        reservationJpaRepository.save(reservation) ;
-    }
 
     @Transactional
     public Page<ReservationResponse> getList(@PageableDefault(size = 3) Pageable pageable){

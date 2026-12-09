@@ -40,16 +40,6 @@ public class UserService {
         return userJpaRepository.save(user) ;
     }
 
-    public UserDto login(String email , String password){
-        User user = userJpaRepository.findByEmail(email.toLowerCase(Locale.ROOT)).orElseThrow(()-> new InvalidCredantialsException("L'email ou le password est incorrect"));
-            if(passwordEncoder.matches(password,user.getPassword())){
-                return userMapper.toDtoResponse(user) ;
-            }
-            else {
-                throw new InvalidCredantialsException("L'email ou le password est incorrect") ;
-            }
-        }
-
     public static String getAuthenticatedEmail(HttpServletRequest request) {
         return (String) CurrentUser.email() ;
     }

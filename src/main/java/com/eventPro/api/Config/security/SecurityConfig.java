@@ -46,8 +46,8 @@ public class SecurityConfig {
                             // ORGANISER : post event
 
                             auth
-                                    .requestMatchers("/api/auth/**").permitAll()
                                     .requestMatchers(HttpMethod.GET, "/", "/actuator/health").permitAll()
+                                    .requestMatchers(HttpMethod.POST, "/api/v1/users/register","/api/v1/users/login").permitAll()
                                     .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll() // désactivés en prod par propriété
                                     .requestMatchers(HttpMethod.GET, "/api/v1/events", "/api/v1/events/*").permitAll()
 

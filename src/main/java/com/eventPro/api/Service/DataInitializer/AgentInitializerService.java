@@ -38,6 +38,5 @@ public class AgentInitializerService {
                 .build() ;
 
         userService.save(agent);
-
     }
 }

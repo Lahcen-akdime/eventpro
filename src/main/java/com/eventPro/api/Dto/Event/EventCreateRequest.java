@@ -11,6 +11,7 @@ import lombok.Builder;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Builder
 public record EventCreateRequest(
@@ -18,6 +19,8 @@ public record EventCreateRequest(
         @NotBlank
         @Size(max = 150)
         String title,
+
+        UUID organizerId,
 
         @NotBlank
         String description,

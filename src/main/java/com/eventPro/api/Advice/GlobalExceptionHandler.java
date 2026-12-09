@@ -144,7 +144,17 @@ public class GlobalExceptionHandler {
         return buildTheError(ex,HttpStatus.NOT_FOUND.value(),request) ;
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ErrorResponse handleSpringAccessDenied(org.springframework.security.access.AccessDeniedException ex, WebRequest req) {
+        return buildTheError(ex,HttpStatus.FORBIDDEN.value(),req) ;
+    }
 
+    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ErrorResponse handleAuthentication(org.springframework.security.core.AuthenticationException ex, WebRequest req) {
+        return buildTheError(ex,HttpStatus.UNAUTHORIZED.value(),req) ;
+    }
 
     public ErrorResponse buildTheError(Exception ex ,int status,WebRequest request){
         return ErrorResponse.builder()

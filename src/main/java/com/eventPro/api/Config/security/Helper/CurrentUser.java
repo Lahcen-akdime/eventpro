@@ -7,15 +7,19 @@ import lombok.NoArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @NoArgsConstructor
 public class CurrentUser {
 
+    public static Optional<AuthenticatedUser> find() {
+        Authentication a = SecurityContextHolder.getContext().getAuthentication();
+        return (a != null && a.getPrincipal() instanceof AuthenticatedUser u) ? Optional.of(u) : Optional.empty();
+    }
+
     public static AuthenticatedUser get() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof AuthenticatedUser a) return a;
-        throw new UserNotLoggedInException("l'utulisateur n'est pas authentifie");
+        return find().orElseThrow(() -> new UserNotLoggedInException("l'utulisateur n'est pas authentifie"));
     }
 
     public static UUID id(){

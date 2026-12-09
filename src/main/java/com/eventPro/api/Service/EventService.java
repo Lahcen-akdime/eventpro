@@ -1,18 +1,18 @@
 package com.eventPro.api.Service;
 
+import com.eventPro.api.Config.security.Helper.CurrentUser;
 import com.eventPro.api.Dto.Event.EventCreateRequest;
 import com.eventPro.api.Dto.Event.EventResponse;
 import com.eventPro.api.Dto.Event.EventUpdateRequest;
 import com.eventPro.api.Dto.TicketCategory.TicketCategoryCreateRequest;
 import com.eventPro.api.Dto.TicketCategory.TicketCategoryResponse;
+import com.eventPro.api.Entity.Enum.Role;
 import com.eventPro.api.Entity.Enum.StatutEvenement;
 import com.eventPro.api.Entity.Event;
 import com.eventPro.api.Entity.Organizer;
 import com.eventPro.api.Entity.Reservation.Reservation;
 import com.eventPro.api.Entity.TicketCategory;
-import com.eventPro.api.Exception.EmailNotFoundException;
-import com.eventPro.api.Exception.EventNotFoundException;
-import com.eventPro.api.Exception.InvalidVDataException;
+import com.eventPro.api.Exception.*;
 import com.eventPro.api.Mapper.EventMapper;
 import com.eventPro.api.Mapper.TicketCategoryMapper;
 import com.eventPro.api.Repository.EventJpaRepository;
@@ -33,6 +33,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -47,11 +48,19 @@ public class EventService {
 
 
     @Transactional
-    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
-    public EventResponse create(EventCreateRequest request, String email) {
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANISER')")
+    public EventResponse create(EventCreateRequest request,String email) {
         DateUtils.validateDates(request.startDate(), request.endDate());
         DateUtils.validateDates(request.openDate(), request.closeDate());
-        Organizer organizer = organizerJpaRepository.findByEmailIgnoreCase(email).orElseThrow(() -> new EmailNotFoundException("organizer introuvable"));
+
+        Organizer organizer = CurrentUser.isAdmin()
+                ? organizerJpaRepository.findById(
+                        Optional.ofNullable(request.organizerId())
+                                .orElseThrow(() -> new InvalidVDataException("organizerId obligatoire pour un ADMIN")))
+                .orElseThrow(() -> new ResourceNotFoundException("Organisateur introuvable"))
+                : organizerJpaRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new EmailNotFoundException("organizer introuvable"));
+
         Event event = eventMapper.toEntity(request);
         event.setOrganizer(organizer);
         event.setState(StatutEvenement.DRAFT);
@@ -68,17 +77,29 @@ public class EventService {
 
     @Transactional(readOnly = true)
     public EventResponse getById(UUID id) {
-        Event event = findEvent(id);
-        return eventMapper.toResponse(event);
+        Event e = findEvent(id);
+        if (e.getState() != StatutEvenement.PUBLISHED) {
+            boolean allowed = CurrentUser.find()
+                    .map(u -> u.getRole() == Role.ADMIN || e.getOrganizer().getId().equals(u.getId()))
+                    .orElse(false);
+            if (!allowed) throw new EventNotFoundException("Evenement introuvable");
+        }
+        return eventMapper.toResponse(e);
+    }
+
+    private void isOwnerOrAdmin(Event e) {
+        if (CurrentUser.isAdmin()) return;
+        if (!e.getOrganizer().getId().equals(CurrentUser.id())) {
+            throw new AccessDeniedException("Vous n'etes pas proprietaire de cet evenement");
+        }
     }
 
     @Transactional(readOnly = true)
     public Page<EventResponse> getAll(Pageable pageable) {
-        return eventJpaRepository.findAll(pageable)
-                .map(eventMapper::toResponse);
+        return eventJpaRepository.findAllByState(StatutEvenement.PUBLISHED, pageable).map(eventMapper::toResponse);
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANISER')")
     @Transactional
     public EventResponse update(UUID id, EventUpdateRequest request) {
         Event event = findEvent(id);
@@ -93,7 +114,7 @@ public class EventService {
         );
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANISER')")
     @Transactional
     public EventResponse publish(UUID id) {
         Event event = findEvent(id);
@@ -104,7 +125,7 @@ public class EventService {
         return eventMapper.toResponse(eventJpaRepository.save(event));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER')")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANISER')")
     @Transactional
     public EventResponse cancel(UUID id) {
         Event event = findEvent(id);
@@ -118,7 +139,7 @@ public class EventService {
 
 
     public Event findEvent(UUID id) {
-        return eventJpaRepository.findById(id).orElseThrow(() -> new EventNotFoundException("Événement introuvable"));
+        return eventJpaRepository.findById(id).orElseThrow(() -> new EventNotFoundException("Evenement introuvable"));
     }
 
 

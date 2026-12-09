@@ -20,9 +20,9 @@ public class InitializerConfig {
 
     @Bean
     public ApplicationRunner initializeAgent(AgentInitializerService service,
-                                             @Value("${eventPro.admin.name}")String name,
-                                             @Value("${eventPro.admin.email}")String email,
-                                             @Value("${eventPro.admin.password}")String password){
+                                             @Value("${eventPro.agent.name}")String name,
+                                             @Value("${eventPro.agent.email}")String email,
+                                             @Value("${eventPro.agent.password}")String password){
         return (args) ->  service.createOneAgent(name,email,password);
     }
 }
