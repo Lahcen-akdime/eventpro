@@ -48,7 +48,7 @@ public class ClientController {
 
     @PutMapping("/me")
     @Operation(summary = "Modifier mon profil")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ResponseStatus(HttpStatus.ACCEPTED)
     public ClientResponse updateMyProfile(@Valid @RequestBody ClientUpdateRequest request, HttpServletRequest servletRequest) {
         String currentEmail = UserService.getAuthenticatedEmail(servletRequest) ;
         return clientService.updateMyProfile(currentEmail,request);
@@ -65,4 +65,10 @@ public class ClientController {
     public ClientResponse desactivate(@PathVariable UUID id) {
         return clientService.desactivate(id) ;
     }
+
+    @GetMapping("/test")
+    public String test(){
+        return "test client" ;
+    }
+
 }

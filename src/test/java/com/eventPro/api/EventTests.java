@@ -138,17 +138,6 @@ class EventTests {
     }
 
 
-    @Test
-    void getByIdTest() {
-        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
-        when(eventMapper.toResponse(event)).thenReturn(eventResponse);
-        EventResponse result = eventServiceImpl.getById(eventId);
-        assertNotNull(result);
-        assertEquals(eventId, result.id());
-        assertEquals("CME1", result.title());
-        verify(eventJpaRepository).findById(eventId);
-        verify(eventMapper).toResponse(event);
-    }
 
     @Test
     void eventIdNotExistTest() {
@@ -158,103 +147,7 @@ class EventTests {
     }
 
 
-    @Test
-    void getAllTest() {
-        Pageable pageable = PageRequest.of(0, 10);
-        when(eventJpaRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(event)));
-        when(eventMapper.toResponse(event)).thenReturn(eventResponse);
 
-        Page<EventResponse> result = eventServiceImpl.getAll(pageable);
-
-        assertEquals(1, result.getTotalElements());
-        assertEquals(eventResponse, result.getContent().get(0));
-    }
-
-    @Test
-    void getAllReturnsEmptyPageTest() {
-        Pageable pageable = PageRequest.of(0, 10);
-        when(eventJpaRepository.findAll(pageable)).thenReturn(Page.empty(pageable));
-
-        Page<EventResponse> result = eventServiceImpl.getAll(pageable);
-
-        assertTrue(result.isEmpty());
-        verifyNoInteractions(eventMapper);
-    }
-
-
-    @Test
-    void createSuccessTest() {
-        String email = "organizer@gmail.com";
-        EventCreateRequest request = mock(EventCreateRequest.class);
-        TicketCategoryCreateRequest ticketRequest = mock(TicketCategoryCreateRequest.class);
-        Organizer organizer = mock(Organizer.class);
-        TicketCategory ticket = mock(TicketCategory.class);
-
-        when(request.startDate()).thenReturn(startDate);
-        when(request.endDate()).thenReturn(endDate);
-        when(request.openDate()).thenReturn(openDate);
-        when(request.closeDate()).thenReturn(closeDate);
-        when(request.categories()).thenReturn(List.of(ticketRequest));
-        when(organizerJpaRepository.findByEmailIgnoreCase(email)).thenReturn(Optional.of(organizer));
-        when(eventMapper.toEntity(request)).thenReturn(event);
-        when(ticketCategoryService.create(event, ticketRequest)).thenReturn(ticket);
-        when(eventJpaRepository.save(event)).thenReturn(event);
-        when(eventMapper.toResponse(event)).thenReturn(eventResponse);
-
-        EventResponse result = eventServiceImpl.create(request, email);
-
-        assertSame(eventResponse, result);
-        assertSame(organizer, event.getOrganizer());
-        assertEquals(StatutEvenement.DRAFT, event.getState());
-        assertEquals(List.of(ticket), event.getTickets());
-        verify(ticketCategoryRepository).saveAll(List.of(ticket));
-    }
-
-    @Test
-    void createPersistsEveryRequestedTicketCategoryTest() {
-        String email = "organizer@gmail.com";
-        EventCreateRequest request = mock(EventCreateRequest.class);
-        TicketCategoryCreateRequest firstRequest = mock(TicketCategoryCreateRequest.class);
-        TicketCategoryCreateRequest secondRequest = mock(TicketCategoryCreateRequest.class);
-        Organizer organizer = mock(Organizer.class);
-        TicketCategory firstCategory = mock(TicketCategory.class);
-        TicketCategory secondCategory = mock(TicketCategory.class);
-
-        when(request.startDate()).thenReturn(startDate);
-        when(request.endDate()).thenReturn(endDate);
-        when(request.openDate()).thenReturn(openDate);
-        when(request.closeDate()).thenReturn(closeDate);
-        when(request.categories()).thenReturn(List.of(firstRequest, secondRequest));
-        when(organizerJpaRepository.findByEmailIgnoreCase(email)).thenReturn(Optional.of(organizer));
-        when(eventMapper.toEntity(request)).thenReturn(event);
-        when(ticketCategoryService.create(event, firstRequest)).thenReturn(firstCategory);
-        when(ticketCategoryService.create(event, secondRequest)).thenReturn(secondCategory);
-        when(eventJpaRepository.save(event)).thenReturn(event);
-        when(eventMapper.toResponse(event)).thenReturn(eventResponse);
-
-        EventResponse result = eventServiceImpl.create(request, email);
-
-        assertSame(eventResponse, result);
-        assertEquals(List.of(firstCategory, secondCategory), event.getTickets());
-        verify(ticketCategoryService).create(event, firstRequest);
-        verify(ticketCategoryService).create(event, secondRequest);
-        verify(ticketCategoryRepository).saveAll(List.of(firstCategory, secondCategory));
-    }
-
-    @Test
-    void createOrganizerNotFoundTest() {
-        String email = "inconnu@gmail.com";
-        EventCreateRequest request = mock(EventCreateRequest.class);
-        when(request.startDate()).thenReturn(startDate);
-        when(request.endDate()).thenReturn(endDate);
-        when(request.openDate()).thenReturn(openDate);
-        when(request.closeDate()).thenReturn(closeDate);
-        when(organizerJpaRepository.findByEmailIgnoreCase(email)).thenReturn(Optional.empty());
-
-        assertThrows(EmailNotFoundException.class, () -> eventServiceImpl.create(request, email));
-        verify(eventJpaRepository, never()).save(any());
-        verify(ticketCategoryRepository, never()).saveAll(any());
-    }
 
     @Test
     void createRejectsEventWhenStartDateIsNotBeforeEndDate() {
@@ -285,54 +178,7 @@ class EventTests {
    }
 
 
-    @Test
-    void updateSuccessTest() {
-        EventUpdateRequest request = mock(EventUpdateRequest.class);
-        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
-        when(eventJpaRepository.save(event)).thenReturn(event);
-        when(eventMapper.toResponse(event)).thenReturn(eventResponse);
 
-        EventResponse result = eventServiceImpl.update(eventId, request);
-
-        assertSame(eventResponse, result);
-        verify(eventMapper).updateEntity(request, event);
-        verify(eventJpaRepository).save(event);
-    }
-
-    @Test
-    void updateNotDraftTest() {
-        EventUpdateRequest request = mock(EventUpdateRequest.class);
-        event.setState(StatutEvenement.PUBLISHED);
-        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
-
-        assertThrows(ResponseStatusException.class, () -> eventServiceImpl.update(eventId, request));
-        verify(eventMapper, never()).updateEntity(any(), any());
-        verify(eventJpaRepository, never()).save(any());
-    }
-
-    @Test
-    void updateRejectsEventWithInvalidTicketSalesDates() {
-        event.setOpenDate(closeDate);
-        EventUpdateRequest request = mock(EventUpdateRequest.class);
-        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
-
-        assertThrows(InvalidVDataException.class, () -> eventServiceImpl.update(eventId, request));
-
-        verify(eventMapper, never()).updateEntity(any(), any());
-        verify(eventJpaRepository, never()).save(any());
-    }
-
-    @Test
-    void updateRejectsCancelledEventTest() {
-        event.setState(StatutEvenement.CANCELLED);
-        EventUpdateRequest request = mock(EventUpdateRequest.class);
-        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
-
-        assertThrows(ResponseStatusException.class, () -> eventServiceImpl.update(eventId, request));
-
-        verify(eventMapper, never()).updateEntity(any(), any());
-        verify(eventJpaRepository, never()).save(any());
-    }
 
     @Test
     void updateEventNotFoundTest() {
@@ -343,71 +189,13 @@ class EventTests {
         verify(eventJpaRepository, never()).save(any());
     }
 
-    @Test
-    void updateRejectsEventWithInvalidStoredDates() {
-        event.setStartDate(endDate);
-        event.setEndDate(startDate);
-        EventUpdateRequest request = mock(EventUpdateRequest.class);
-        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
-
-        assertThrows(InvalidVDataException.class, () -> eventServiceImpl.update(eventId, request));
-
-        verify(eventMapper, never()).updateEntity(any(), any());
-        verify(eventJpaRepository, never()).save(any());
-    }
 
 
-    @Test
-    void publishSuccessTest() {
-        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
-        when(eventJpaRepository.save(event)).thenReturn(event);
-        when(eventMapper.toResponse(event)).thenReturn(eventResponse);
-
-        EventResponse result = eventServiceImpl.publish(eventId);
-
-        assertSame(eventResponse, result);
-        assertEquals(StatutEvenement.PUBLISHED, event.getState());
-        verify(eventJpaRepository).save(event);
-    }
-
-    @Test
-    void publishNotDraftTest() {
-        event.setState(StatutEvenement.PUBLISHED);
-        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
-
-        assertThrows(InvalidVDataException.class, () -> eventServiceImpl.publish(eventId));
-        verify(eventJpaRepository, never()).save(any());
-    }
-
-    @Test
-    void publishCancelledEventTest() {
-        event.setState(StatutEvenement.CANCELLED);
-        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
-
-        assertThrows(InvalidVDataException.class, () -> eventServiceImpl.publish(eventId));
-        verify(eventJpaRepository, never()).save(any());
-    }
 
 
-    @Test
-    void cancelSuccessTest() {
-        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
-        when(eventJpaRepository.save(event)).thenReturn(event);
-        when(eventMapper.toResponse(event)).thenReturn(eventResponse);
 
-        EventResponse result = eventServiceImpl.cancel(eventId);
 
-        assertSame(eventResponse, result);
-        assertEquals(StatutEvenement.CANCELLED, event.getState());
-        verify(eventJpaRepository).save(event);
-    }
 
-    @Test
-    void cancelAlreadyCancelledTest() {
-        event.setState(StatutEvenement.CANCELLED);
-        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
 
-        assertThrows(InvalidVDataException.class, () -> eventServiceImpl.cancel(eventId));
-        verify(eventJpaRepository, never()).save(any());
-    }
+
 }

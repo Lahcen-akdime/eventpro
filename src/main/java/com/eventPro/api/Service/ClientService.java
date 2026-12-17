@@ -15,6 +15,7 @@ import com.eventPro.api.Repository.UserJpaRepository;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,6 +28,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ClientService {
 
     private final ClientJpaRepository clientJpaRepository ;
@@ -49,7 +51,7 @@ public class ClientService {
         client.setPhone(phone);
 
         Client saved = clientJpaRepository.save(client);
-        System.out.println("client inscrit : "+saved.getId());
+        log.info("client inscrit : "+saved.getId());
         return clientMapper.toDtoResponse(saved) ;
     }
 
@@ -63,12 +65,13 @@ public class ClientService {
                                     .map(clientMapper::toDtoResponse) ;
     }
 
+    @Transactional
     public ClientResponse updateMyProfile(String currentEmail , ClientUpdateRequest request){
         Client client = findByEmail(currentEmail) ;
         client.setName(request.name()) ;
-        client.setEmail(request.email()); ;
-        client.setPhone(request.phone()); ;
-        userJpaRepository.save(clientMapper.toUpdateEntity(request)) ;
+        client.setEmail(request.email());
+        client.setPhone(request.phone());
+        clientMapper.toUpdateEntity(request) ;
         return clientMapper.toDtoResponse(client) ;
     }
 

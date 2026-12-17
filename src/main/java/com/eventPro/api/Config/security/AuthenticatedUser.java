@@ -1,6 +1,7 @@
 package com.eventPro.api.Config.security;
 
 import com.eventPro.api.Entity.Enum.Role;
+import com.eventPro.api.Entity.User;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
@@ -17,12 +18,15 @@ public class AuthenticatedUser implements UserDetails {
     private final UUID id ;
     private final String email ;
     private final Role role ;
+    private final String password ;
+    private final boolean enabled ;
 
-    public AuthenticatedUser(UUID id , String email , Role role){
-
+    private AuthenticatedUser(UUID id , String email , String password , Role role , boolean enabled){
         this.id = id ;
         this.email = email ;
         this.role = role ;
+        this.password = password ;
+        this.enabled = enabled ;
     }
 
     @Override
@@ -30,9 +34,17 @@ public class AuthenticatedUser implements UserDetails {
         return List.of(new SimpleGrantedAuthority("ROLE_"+role.name()));
     }
 
+    public static AuthenticatedUser from(User u){
+        return new AuthenticatedUser(u.getId(),u.getEmail(), u.getPassword(), u.getRole(),Boolean.TRUE.equals(u.getIsActive()));
+    }
+
+    public static AuthenticatedUser fromClaims(UUID id, String email, Role role) {
+        return new AuthenticatedUser(id, email, null, role, true);
+    }
+
     @Override
     public @Nullable String getPassword() {
-        return "";
+        return password;
     }
 
     @Override
@@ -57,6 +69,6 @@ public class AuthenticatedUser implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return UserDetails.super.isEnabled();
+        return enabled ;
     }
 }

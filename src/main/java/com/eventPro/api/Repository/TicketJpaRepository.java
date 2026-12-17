@@ -1,6 +1,7 @@
 package com.eventPro.api.Repository;
 
 import com.eventPro.api.Dto.Ticket.TicketResponse;
+import com.eventPro.api.Entity.Event;
 import com.eventPro.api.Entity.Ticket;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,4 +26,6 @@ public interface TicketJpaRepository extends JpaRepository<Ticket, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from Ticket t where t.code = :code")
     Optional<Ticket> findByCodeForUpdate(@Param("code") String code);
+
+    List<Ticket> getAllByTicketCategory_Event(Event ticketCategoryEvent);
 }

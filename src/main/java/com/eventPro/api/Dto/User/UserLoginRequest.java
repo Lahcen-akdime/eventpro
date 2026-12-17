@@ -9,10 +9,10 @@ import lombok.Builder;
 @Builder
 public record UserLoginRequest(
         @NotNull
+        @NotBlank
         @Email
         String email ,
 
         @NotBlank
-        @Size(min = 6)
         String password
 ){}

@@ -1,5 +1,6 @@
 package com.eventPro.api.Config.security.jwt;
 
+import com.eventPro.api.Config.security.AuthenticatedUser;
 import com.eventPro.api.Entity.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -25,7 +26,7 @@ public class JwtService {
         this.accessExpirationMs = props.accessExpirationMs() ;
     }
 
-    public String generateAccessToken(User user){
+    public String generateAccessToken(AuthenticatedUser user){
         Date now = new Date() ;
         return Jwts.builder()
                 .subject(user.getId().toString())

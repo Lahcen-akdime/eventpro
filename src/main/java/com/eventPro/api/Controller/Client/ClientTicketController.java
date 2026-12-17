@@ -12,15 +12,14 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/clients/{clientId}/tickets")
+@RequestMapping("/api/v1/clients/tickets")
 @RequiredArgsConstructor
 public class ClientTicketController {
 
     private final TicketService ticketService;
 
     @GetMapping
-    public ResponseEntity<List<TicketResponse>> getClientTickets(
-            HttpServletRequest servletRequest) {
-        return ResponseEntity.ok(ticketService.getAll(servletRequest));
+    public ResponseEntity<List<TicketResponse>> getClientTickets() {
+        return ResponseEntity.ok(ticketService.getAll());
     }
 }

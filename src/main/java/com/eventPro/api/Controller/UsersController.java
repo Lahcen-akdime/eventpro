@@ -21,31 +21,9 @@ public class UsersController {
     private final UserService userService ;
     private final AuthService authService ;
 
-
-    @PostMapping("/login")
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    public AuthResponse login(@RequestBody @Valid UserLoginRequest request, HttpServletRequest servletRequest){
-        return authService.login(request) ;
-    }
-
-    @PostMapping("/register") @ResponseStatus(HttpStatus.CREATED)
-    public UserDto register(@Valid @RequestBody RegisterRequest r) {
-        return authService.register(r) ;
-    }
-
-    @PostMapping("/logout") @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void logout(@Valid @RequestBody RefreshRequest r) {
-        authService.logout(r.refreshToken());
-    }
-
-    @PostMapping("/refresh")
-    public AuthResponse refresh(@Valid @RequestBody RefreshRequest r) {
-        return authService.refresh(r.refreshToken());
-    }
-
     @GetMapping("/me")
-    public String me(){
-        return "my account" ;
+    public UserDto me(){
+        return userService.me() ;
     }
 
 }

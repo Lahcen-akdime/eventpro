@@ -34,11 +34,12 @@ services:
       db:
         condition: service_healthy       # l'application ne démarre que lorsque la base répond
     environment:
-      SPRING_PROFILES_ACTIVE: prod,test-users
+      SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-eventpro}
       DB_USERNAME: ${POSTGRES_USER:-eventpro}
       DB_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}"
       ADMIN_NAME: "${ADMIN_NAME:?ADMIN_NAME manquant}"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
       ADMIN_EMAIL: "${ADMIN_EMAIL:?ADMIN_EMAIL manquant}"
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:?ADMIN_PASSWORD manquant}"
       AGENT_NAME: "${AGENT_NAME:?AGENT_NAME manquant}"
@@ -46,7 +47,6 @@ services:
       AGENT_PASSWORD: "${AGENT_PASSWORD:?AGENT_PASSWORD manquant}"
       JWT_SECRET: "${JWT_SECRET:?JWT_SECRET inconnue}"
       JPA_DDL_AUTO: ${JPA_DDL_AUTO:-update}
-      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
     ports:
       - "${APP_PORT:-8080}:8080"         # derrière un reverse proxy HTTPS : "127.0.0.1:8080:8080"

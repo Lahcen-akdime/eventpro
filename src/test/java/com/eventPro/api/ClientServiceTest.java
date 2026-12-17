@@ -137,31 +137,6 @@ class ClientServiceTest {
         verifyNoInteractions(clientMapper);
     }
 
-    // =====================================================================
-    // updateMyProfile
-    // =====================================================================
-    @Test
-    void updateMyProfile_valide_metAJourNomEmailTelephone_etSauvegarde() {
-        // ARRANGE
-        Client client = mock(Client.class);
-        Client entiteMiseAJour = mock(Client.class); // ce que retourne clientMapper.toUpdateEntity(...)
-        ClientResponse response = mock(ClientResponse.class);
-        ClientUpdateRequest request = OneUpdateRequest("Nouveau Nom", "new@gmail.com", "0612345678");
-        when(clientJpaRepository.findByEmail("client@gmail.com")).thenReturn(Optional.of(client));
-        when(clientMapper.toUpdateEntity(request)).thenReturn(entiteMiseAJour);
-        when(clientMapper.toDtoResponse(client)).thenReturn(response);
-
-        // ACT
-        ClientResponse result = clientService.updateMyProfile("client@gmail.com", request);
-
-        // ASSERT
-        assertSame(response, result);
-        verify(client).setName("Nouveau Nom");
-        verify(client).setEmail("new@gmail.com");
-        verify(client).setPhone("0612345678");
-        verify(userJpaRepository).save(entiteMiseAJour);
-    }
-
     @Test
     void updateMyProfile_introuvable_EmailNotFound_sansSauvegarder() {
         ClientUpdateRequest request = OneUpdateRequest("Nom", "new@gmail.com", "0612345678");

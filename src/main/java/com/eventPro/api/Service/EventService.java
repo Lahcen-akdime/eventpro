@@ -4,6 +4,7 @@ import com.eventPro.api.Config.security.Helper.CurrentUser;
 import com.eventPro.api.Dto.Event.EventCreateRequest;
 import com.eventPro.api.Dto.Event.EventResponse;
 import com.eventPro.api.Dto.Event.EventUpdateRequest;
+import com.eventPro.api.Dto.Ticket.TicketResponse;
 import com.eventPro.api.Dto.TicketCategory.TicketCategoryCreateRequest;
 import com.eventPro.api.Dto.TicketCategory.TicketCategoryResponse;
 import com.eventPro.api.Entity.Enum.Role;
@@ -11,6 +12,7 @@ import com.eventPro.api.Entity.Enum.StatutEvenement;
 import com.eventPro.api.Entity.Event;
 import com.eventPro.api.Entity.Organizer;
 import com.eventPro.api.Entity.Reservation.Reservation;
+import com.eventPro.api.Entity.Ticket;
 import com.eventPro.api.Entity.TicketCategory;
 import com.eventPro.api.Exception.*;
 import com.eventPro.api.Mapper.EventMapper;
@@ -44,6 +46,7 @@ public class EventService {
     private final OrganizerJpaRepository organizerJpaRepository;
     private final TicketCategoryService ticketCategoryService ;
     private final TicketCategoryRepository ticketCategoryRepository ;
+    private final TicketService ticketService ;
     private final EventMapper eventMapper;
 
 
@@ -53,7 +56,7 @@ public class EventService {
         DateUtils.validateDates(request.startDate(), request.endDate());
         DateUtils.validateDates(request.openDate(), request.closeDate());
 
-        Organizer organizer = CurrentUser.isAdmin()
+        Organizer organizer  = CurrentUser.isAdmin()
                 ? organizerJpaRepository.findById(
                         Optional.ofNullable(request.organizerId())
                                 .orElseThrow(() -> new InvalidVDataException("organizerId obligatoire pour un ADMIN")))
@@ -103,6 +106,7 @@ public class EventService {
     @Transactional
     public EventResponse update(UUID id, EventUpdateRequest request) {
         Event event = findEvent(id);
+        isOwnerOrAdmin(event);
         if (event.getState() != StatutEvenement.DRAFT) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Seul un draft peut etre publie");
         }
@@ -118,6 +122,7 @@ public class EventService {
     @Transactional
     public EventResponse publish(UUID id) {
         Event event = findEvent(id);
+        isOwnerOrAdmin(event);
         if (event.getState() != StatutEvenement.DRAFT) {
             throw new InvalidVDataException("event is not draft");
         }
@@ -129,11 +134,17 @@ public class EventService {
     @Transactional
     public EventResponse cancel(UUID id) {
         Event event = findEvent(id);
+        isOwnerOrAdmin(event);
         if (event.getState().equals(StatutEvenement.CANCELLED)) {
             throw new InvalidVDataException("event already canceled");
         }
         event.annuler();
         return eventMapper.toResponse(eventJpaRepository.save(event));
+    }
+
+    @PreAuthorize(("hasAnyRole('ADMIN','AGENT')"))
+    public List<TicketResponse> getEventTickets(UUID eventId){
+        return ticketService.getEventTickets(findEvent(eventId)) ;
     }
 
 

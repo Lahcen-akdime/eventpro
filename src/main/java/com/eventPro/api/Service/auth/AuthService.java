@@ -1,5 +1,6 @@
 package com.eventPro.api.Service.auth;
 
+import com.eventPro.api.Config.security.AuthenticatedUser;
 import com.eventPro.api.Config.security.jwt.JwtProperties;
 import com.eventPro.api.Config.security.jwt.JwtService;
 import com.eventPro.api.Config.security.jwt.RefreshTokenService;
@@ -21,6 +22,10 @@ import com.eventPro.api.Service.ClientService;
 import com.eventPro.api.Service.OrganizerService;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +41,7 @@ public class AuthService {
     private final JwtService jwtService ;
     private final RefreshTokenService refTokenService ;
     private final JwtProperties jwtProperties;
+    private final AuthenticationManager authenticationManager ;
 
     @Transactional
     public UserDto register(RegisterRequest request){
@@ -48,7 +54,7 @@ public class AuthService {
 
         String hashedPassword = passwordEncoder.encode(request.password()) ;
 
-        UserDto userDto = UserDto.builder().name(request.name()).email(request.email()).build() ;
+        UserDto userDto = UserDto.builder().name(request.name()).email(request.email()).role(request.role()).build() ;
 
         if(request.role().equals(Role.CLIENT)){
             clientService.save(userDto,hashedPassword,request.phone()) ;
@@ -61,30 +67,34 @@ public class AuthService {
 
     @Transactional
     public AuthResponse login(UserLoginRequest request){
-        User user = userJpaRepository.findByEmailIgnoreCase(request.email())
-                .filter(u -> u.getIsActive().equals(true))
-                .orElseThrow(()->new InvalidCredantialsException("ce compte est desactive"));
-
-        if (!passwordEncoder.matches(request.password(), user.getPassword())){
-            throw new InvalidCredantialsException("le mot de passe est incorrect");
-        }
-        return buildAccessAndRefreshToken(user);
+        Authentication auth =
+                authenticationManager
+                        .authenticate(UsernamePasswordAuthenticationToken
+                        .unauthenticated(request.email(),request.password())) ;
+        AuthenticatedUser principal = (AuthenticatedUser) auth.getPrincipal() ;
+        return buildAccessAndRefreshToken(principal);
     }
 
 
-    private AuthResponse buildAccessAndRefreshToken(User user){
-        return new AuthResponse(jwtService.generateAccessToken(user),
+    private AuthResponse buildAccessAndRefreshToken(AuthenticatedUser principal){
+        User user = userJpaRepository.getReferenceById(principal.getId()) ;
+        return new AuthResponse(jwtService.generateAccessToken(principal),
                 refTokenService.create(user),"Bearer",
                                 jwtProperties.accessExpirationMs()
         ) ;
     }
 
+    @Transactional
     public void logout(String refreshToken){
         refTokenService.revoke(refreshToken);
     }
 
-    public AuthResponse refresh(String reTo){
-        return buildAccessAndRefreshToken(refTokenService.consume(reTo).getUser()) ;
+    @Transactional
+    public AuthResponse refresh(String raw) {
+        RefreshToken old = refTokenService.consume(raw);
+        AuthenticatedUser principal = AuthenticatedUser.from(old.getUser());
+        new AccountStatusUserDetailsChecker().check(principal);
+        return buildAccessAndRefreshToken(principal);
     }
 
 }

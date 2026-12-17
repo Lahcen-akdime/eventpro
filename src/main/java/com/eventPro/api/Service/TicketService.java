@@ -2,9 +2,12 @@ package com.eventPro.api.Service;
 
 import java.util.List;
 
+import com.eventPro.api.Config.security.Helper.CurrentUser;
+import com.eventPro.api.Dto.Ticket.TicketResponse;
 import com.eventPro.api.Dto.Ticket.TicketVerificationResponse;
 import com.eventPro.api.Entity.Enum.StatutReservation;
 import com.eventPro.api.Entity.Enum.TicketStatus;
+import com.eventPro.api.Entity.Event;
 import com.eventPro.api.Entity.Ticket;
 import com.eventPro.api.Exception.InvalidOperationException;
 import com.eventPro.api.Exception.ResourceNotFoundException;
@@ -32,10 +35,9 @@ public class TicketService {
     private final ClientService clientService ;
     private final Clock clock;
 
-    @PreAuthorize("hasAnyRole('ADMIN','ORGANIZER','CLIENT','AGENT')")
-    public List<com.eventPro.api.Dto.Ticket.TicketResponse> getAll(HttpServletRequest servletRequest) {
-        Client client = clientService.getAuthaunticatedClient(servletRequest);
-        return ticketJpaRepository.findAllByClientId(client.getId()).stream().map(ticketMapper::toResponse).toList();
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANISER','CLIENT','AGENT')")
+    public List<com.eventPro.api.Dto.Ticket.TicketResponse> getAll() {
+        return ticketJpaRepository.findAllByClientId(CurrentUser.id()).stream().map(ticketMapper::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -72,5 +74,10 @@ public class TicketService {
 
     private TicketVerificationResponse toVerificationResponse(Ticket ticket, boolean valid, String message) {
         return new TicketVerificationResponse(ticket.getId(), ticket.getCode(), ticket.getStatus(), valid, message);
+    }
+
+    public List<TicketResponse> getEventTickets(Event event){
+        List<Ticket> tickets = ticketJpaRepository.getAllByTicketCategory_Event(event) ;
+        return  tickets.stream().map(ticketMapper::toResponse).toList() ;
     }
 }

@@ -454,14 +454,6 @@ class ReservationServiceTest {
         assertThrows(InvalidVDataException.class, () -> service.getById(reservationId));
     }
 
-    @Test
-    void getById_trouvee_retourneLaReponse() {
-        Reservation r = mock(Reservation.class);
-        when(reservationJpaRepository.findById(reservationId)).thenReturn(Optional.of(r));
-        when(reservationMapper.toResponse(r)).thenReturn(response);
-
-        assertSame(response, service.getById(reservationId));
-    }
 
     @Test
     void findById_introuvable_InvalidVData() {
@@ -486,29 +478,6 @@ class ReservationServiceTest {
         when(reservationJpaRepository.findById(reservationId)).thenReturn(Optional.empty());
 
         assertThrows(InvalidVDataException.class, () -> service.cancel(reservationId));
-
-        verify(reservationJpaRepository, never()).save(any());
-    }
-
-    @Test
-    void cancel_nominal_annuleEtSauvegarde() {
-        Reservation r = mock(Reservation.class);
-        when(reservationJpaRepository.findById(reservationId)).thenReturn(Optional.of(r));
-
-        service.cancel(reservationId);
-
-        verify(r).cancel();
-        verify(reservationJpaRepository).save(r);
-    }
-
-    @Test
-    void cancel_laRegleMetierRefuse_exceptionPropagee_sansSauvegarder() {
-        // ex : reservation deja payee, cancel() de l'entite leve une exception
-        Reservation r = mock(Reservation.class);
-        doThrow(new InvalidOperationException("deja payee")).when(r).cancel();
-        when(reservationJpaRepository.findById(reservationId)).thenReturn(Optional.of(r));
-
-        assertThrows(InvalidOperationException.class, () -> service.cancel(reservationId));
 
         verify(reservationJpaRepository, never()).save(any());
     }

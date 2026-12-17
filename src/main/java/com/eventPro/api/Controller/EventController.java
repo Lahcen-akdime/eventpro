@@ -3,6 +3,7 @@ package com.eventPro.api.Controller;
 import com.eventPro.api.Dto.Event.EventCreateRequest;
 import com.eventPro.api.Dto.Event.EventResponse;
 import com.eventPro.api.Dto.Event.EventUpdateRequest;
+import com.eventPro.api.Dto.Ticket.TicketResponse;
 import com.eventPro.api.Dto.TicketCategory.TicketCategoryResponse;
 import com.eventPro.api.Service.EventService;
 
@@ -67,6 +68,12 @@ public class EventController {
     @Operation(summary = "Annuler un événement")
     public EventResponse cancel(@PathVariable UUID id) {
         return eventService.cancel(id);
+    }
+
+    @GetMapping("/{id}/tickets")
+    @Operation(summary = "voir les tickets d'un evenement")
+    public List<TicketResponse> getEventTickets(@PathVariable UUID eventId){
+        return eventService.getEventTickets(eventId) ;
     }
 
 }

@@ -89,21 +89,21 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(EmailNotFoundException .class)
-    @ResponseStatus(HttpStatus.CONFLICT)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
     public ErrorResponse   handleEmailNotFoundException(EmailNotFoundException ex, WebRequest request){
-        return buildTheError(ex,HttpStatus.CONFLICT.value(),request) ;
+        return buildTheError(ex,HttpStatus.NOT_FOUND.value(),request) ;
     }
 
     @ExceptionHandler(InvalidCredantialsException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ErrorResponse handleInvalidCredantialsException(InvalidCredantialsException ex,WebRequest request){
-        return buildTheError(ex,HttpStatus.CONFLICT.value(),request) ;
+        return buildTheError(ex,HttpStatus.UNAUTHORIZED.value(),request) ;
     }
 
     @ExceptionHandler(EventNotFoundException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
     public ErrorResponse handleEventNotFoundException(EventNotFoundException ex,WebRequest request){
-        return buildTheError(ex,HttpStatus.CONFLICT.value(),request) ;
+        return buildTheError(ex,HttpStatus.NOT_FOUND.value(),request) ;
     }
 
     @ExceptionHandler(InvalidOperationException.class)
@@ -140,7 +140,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AucuneReservationTrouveeException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public ErrorResponse handleReservationNonTrouveeException(UserNotLoggedInException ex,WebRequest request){
+    public ErrorResponse handleReservationNonTrouveeException(AucuneReservationTrouveeException ex,WebRequest request){
         return buildTheError(ex,HttpStatus.NOT_FOUND.value(),request) ;
     }
 
@@ -154,6 +154,20 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ErrorResponse handleAuthentication(org.springframework.security.core.AuthenticationException ex, WebRequest req) {
         return buildTheError(ex,HttpStatus.UNAUTHORIZED.value(),req) ;
+    }
+
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse handleValidation(org.springframework.web.bind.MethodArgumentNotValidException ex, WebRequest req) {
+        String details = ex.getBindingResult().getFieldErrors().stream()
+                .map(e -> e.getField() + " : " + e.getDefaultMessage())
+                .collect(java.util.stream.Collectors.joining(", "));
+        return ErrorResponse.builder()
+                .timestamp(new Date())
+                .statusCode(HttpStatus.BAD_REQUEST.value())
+                .message(details)
+                .path(req.getDescription(false))
+                .build();
     }
 
     public ErrorResponse buildTheError(Exception ex ,int status,WebRequest request){

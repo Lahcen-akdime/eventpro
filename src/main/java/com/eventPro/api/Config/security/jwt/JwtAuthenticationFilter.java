@@ -30,7 +30,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if(header != null && header.startsWith("Bearer ")){
             try {
                 Claims claims = jwtService.parse(header.substring(7)) ;
-                AuthenticatedUser principal = new AuthenticatedUser(UUID.fromString(claims.getSubject()),
+                AuthenticatedUser principal = AuthenticatedUser.fromClaims(UUID.fromString(claims.getSubject()),
                                                                     claims.get("email", String.class),
                                                                     Role.valueOf(claims.get("role",String.class)));
 
@@ -38,6 +38,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         new UsernamePasswordAuthenticationToken(principal,null,principal.getAuthorities())
                 );
             } catch (JwtException | IllegalStateException e) {
+                SecurityContextHolder.clearContext();
+            } catch (IllegalArgumentException | NullPointerException e) {
                 SecurityContextHolder.clearContext();
             }
         }

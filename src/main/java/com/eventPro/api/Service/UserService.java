@@ -50,4 +50,9 @@ public class UserService {
             throw new AccessDeniedException("Your account is desactivated") ;
         }
     }
+
+    public UserDto me(){
+        User user = userJpaRepository.findByEmail(CurrentUser.email()).get() ;
+        return userMapper.toDtoResponse(user) ;
+    }
 }

@@ -4,10 +4,12 @@ import com.eventPro.api.Service.DataInitializer.AdminInitializerService;
 import com.eventPro.api.Service.DataInitializer.AgentInitializerService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@ConditionalOnProperty(name = "eventpro.initializer.enabled", havingValue = "true")
 public class InitializerConfig {
 
     @Bean
