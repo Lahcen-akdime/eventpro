@@ -2,6 +2,7 @@ target/
 .env
 .idea/
 .vscode/
+eventpro_key.pem
 *.iml
 *.log
 HELP.md

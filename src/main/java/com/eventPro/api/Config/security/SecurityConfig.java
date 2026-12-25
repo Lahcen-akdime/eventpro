@@ -82,7 +82,6 @@ public class SecurityConfig {
 
                 .cors(cors->cors.configurationSource(corsConfigurationSource))
                 .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(deniedHandler));
-
         return http.build();
     }
 
