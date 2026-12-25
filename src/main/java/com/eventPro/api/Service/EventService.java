@@ -51,7 +51,7 @@ public class EventService {
 
 
     @Transactional
-    @PreAuthorize("hasAnyRole('ADMIN','ORGANISER')")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANISATEUR')")
     public EventResponse create(EventCreateRequest request,String email) {
         DateUtils.validateDates(request.startDate(), request.endDate());
         DateUtils.validateDates(request.openDate(), request.closeDate());
@@ -102,7 +102,7 @@ public class EventService {
         return eventJpaRepository.findAllByState(StatutEvenement.PUBLISHED, pageable).map(eventMapper::toResponse);
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','ORGANISER')")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANISATEUR')")
     @Transactional
     public EventResponse update(UUID id, EventUpdateRequest request) {
         Event event = findEvent(id);
@@ -118,7 +118,7 @@ public class EventService {
         );
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','ORGANISER')")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANISATEUR')")
     @Transactional
     public EventResponse publish(UUID id) {
         Event event = findEvent(id);
@@ -130,7 +130,7 @@ public class EventService {
         return eventMapper.toResponse(eventJpaRepository.save(event));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','ORGANISER')")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANISATEUR')")
     @Transactional
     public EventResponse cancel(UUID id) {
         Event event = findEvent(id);

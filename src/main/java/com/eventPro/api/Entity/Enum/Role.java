@@ -4,5 +4,5 @@ public enum Role {
     ADMIN ,
     CLIENT ,
     AGENT ,
-    ORGANISER
+    ORGANISATEUR
 }

@@ -31,7 +31,7 @@ public class SecurityConfig {
     private final String ADMIN = SecurityAuthorities.ADMIN ;
     private final String AGENT = SecurityAuthorities.AGENT ;
     private final String CLIENT = SecurityAuthorities.CLIENT ;
-    private final String ORGANISER = SecurityAuthorities.ORGANISER ;
+    private final String ORGANISATEUR = SecurityAuthorities.ORGANISATEUR ;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfigurationSource corsConfigurationSource, JwtService jwtService)throws Exception{
@@ -60,22 +60,22 @@ public class SecurityConfig {
                                 .requestMatchers(HttpMethod.POST, "/api/v1/events/*/tickets/verify", "/api/v1/events/*/tickets/scan")
                                 .hasAnyRole(AGENT, ADMIN)
 
-                                .requestMatchers(HttpMethod.POST, "/api/v1/events").hasAnyRole(ORGANISER, ADMIN)
-                                .requestMatchers(HttpMethod.PUT, "/api/v1/events/*").hasAnyRole(ORGANISER, ADMIN)
-                                .requestMatchers(HttpMethod.PATCH, "/api/v1/events/*/publish", "/api/v1/events/*/cancel").hasAnyRole(ORGANISER, ADMIN)
-                                .requestMatchers(HttpMethod.POST, "/api/v1/organizers/promotions").hasAnyRole(ORGANISER, ADMIN)
-                                .requestMatchers(HttpMethod.PUT, "/api/v1/organizers/promotions/*").hasAnyRole(ORGANISER, ADMIN)
+                                .requestMatchers(HttpMethod.POST, "/api/v1/events").hasAnyRole(ORGANISATEUR, ADMIN)
+                                .requestMatchers(HttpMethod.PUT, "/api/v1/events/*").hasAnyRole(ORGANISATEUR, ADMIN)
+                                .requestMatchers(HttpMethod.PATCH, "/api/v1/events/*/publish", "/api/v1/events/*/cancel").hasAnyRole(ORGANISATEUR, ADMIN)
+                                .requestMatchers(HttpMethod.POST, "/api/v1/organizers/promotions").hasAnyRole(ORGANISATEUR, ADMIN)
+                                .requestMatchers(HttpMethod.PUT, "/api/v1/organizers/promotions/*").hasAnyRole(ORGANISATEUR, ADMIN)
                                 .requestMatchers(HttpMethod.GET, "/api/v1/organizers/promotions", "/api/v1/organizers/promotions/*").authenticated()
 
                                 .requestMatchers(HttpMethod.GET, "/api/v1/clients/reservations/search").hasRole(ADMIN)
                                 .requestMatchers("/api/v1/clients/reservations/**").hasAnyRole(CLIENT, ADMIN)
                                 .requestMatchers("/api/v1/clients/*/reservations/*/payments", "/api/v1/clients/*/payments/*").hasAnyRole(CLIENT, ADMIN)
                                 .requestMatchers("/api/v1/clients/refunds", "/api/v1/clients/refunds/*").hasAnyRole(CLIENT, ADMIN)
-                                .requestMatchers(HttpMethod.GET, "/api/v1/clients/*/tickets").hasAnyRole(CLIENT, ORGANISER, AGENT, ADMIN)
+                                .requestMatchers(HttpMethod.GET, "/api/v1/clients/*/tickets").hasAnyRole(CLIENT, ORGANISATEUR, AGENT, ADMIN)
 
                                 .requestMatchers(HttpMethod.GET, "/api/v1/users/me").authenticated()
                                 .requestMatchers("/api/v1/clients/**").hasRole(CLIENT)
-                                .requestMatchers("/api/v1/organizers/**").hasRole(ORGANISER)
+                                .requestMatchers("/api/v1/organizers/**").hasRole(ORGANISATEUR)
 
                                 .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)

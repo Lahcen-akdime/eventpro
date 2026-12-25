@@ -20,6 +20,13 @@ public class AuthenticatedUser implements UserDetails {
     private final Role role ;
     private final String password ;
     private final boolean enabled ;
+    private String keycloakId ;   // sub du JWT Keycloak
+
+    public static AuthenticatedUser fromKeycloak(UUID localId, String keycloakId, String email, Role role) {
+        AuthenticatedUser u = new AuthenticatedUser(localId, email, null, role, true);
+        u.keycloakId = keycloakId;
+        return u;
+    }
 
     private AuthenticatedUser(UUID id , String email , String password , Role role , boolean enabled){
         this.id = id ;

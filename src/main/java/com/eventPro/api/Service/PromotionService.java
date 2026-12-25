@@ -30,7 +30,7 @@ public class PromotionService {
     private final EventService eventService ;
 
     @Transactional
-    @PreAuthorize("hasAnyRole('ADMIN','ORGANISER')")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANISATEUR')")
     public PromotionResponse create(PromotionCreateRequest request){
         Event event = eventService.findEvent(request.event_id()) ;
         Promotion promotion = Promotion.builder().code(request.code())
@@ -70,7 +70,7 @@ public class PromotionService {
                 .orElseThrow(() -> new InvalidOperationException("Code promo invalide"));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN','ORGANISER')")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANISATEUR')")
     @Transactional
     public PromotionResponse update(UUID id , PromotionUpdateRequest request){
         Promotion promotion = findById(id) ;

@@ -35,7 +35,10 @@ public abstract class User {
     @Column(unique = true,nullable = false)
     protected String email ;
 
-    @Column(nullable = false,length = 100)
+    @Column(unique = true, length = 36)
+    protected String keycloakId ;
+
+    @Column(length = 100)
     protected String password ;
 
     @Enumerated(EnumType.STRING)

@@ -35,7 +35,7 @@ public class TicketService {
     private final ClientService clientService ;
     private final Clock clock;
 
-    @PreAuthorize("hasAnyRole('ADMIN','ORGANISER','CLIENT','AGENT')")
+    @PreAuthorize("hasAnyRole('ADMIN','ORGANISATEUR','CLIENT','AGENT')")
     public List<com.eventPro.api.Dto.Ticket.TicketResponse> getAll() {
         return ticketJpaRepository.findAllByClientId(CurrentUser.id()).stream().map(ticketMapper::toResponse).toList();
     }

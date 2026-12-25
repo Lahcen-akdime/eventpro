@@ -45,7 +45,7 @@ public class OrganizerService {
 
         organizer.setEmail(email);
         organizer.setPassword(hashedPassword);
-        organizer.setRole(Role.ORGANISER);
+        organizer.setRole(Role.ORGANISATEUR);
 
         Organizer saved = organizerJpaRepository.save(organizer);
 

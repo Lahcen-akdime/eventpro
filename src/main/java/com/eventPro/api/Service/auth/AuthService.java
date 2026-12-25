@@ -45,7 +45,7 @@ public class AuthService {
 
     @Transactional
     public UserDto register(RegisterRequest request){
-        if (request.role() != Role.CLIENT && request.role() != Role.ORGANISER){
+        if (request.role() != Role.CLIENT && request.role() != Role.ORGANISATEUR){
             throw new InvalidOperationException("ce utilisateur n'est pas client ou organisateur");
         }
         if (userJpaRepository.existsByEmailIgnoreCase(request.email())){
@@ -59,7 +59,7 @@ public class AuthService {
         if(request.role().equals(Role.CLIENT)){
             clientService.save(userDto,hashedPassword,request.phone()) ;
         }
-        if (request.role().equals(Role.ORGANISER)){
+        if (request.role().equals(Role.ORGANISATEUR)){
             organizerService.save(userDto,hashedPassword) ;
         }
         return userDto ;
