@@ -69,14 +69,4 @@ public class KeycloakJwtAuthenticationConverter implements Converter<Jwt, Abstra
         }
         return raw.stream().map(String::valueOf).filter(BUSINESS_ROLES::contains).toList();
     }
-
-    @Override
-    public boolean autoApply() {
-        return false;
-    }
-
-    @Override
-    public Class<? extends Annotation> annotationType() {
-        return null;
-    }
 }
