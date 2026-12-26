@@ -1,5 +1,6 @@
 package com.eventPro.api.Service;
 
+import com.eventPro.api.Config.security.Helper.CurrentUser;
 import com.eventPro.api.Dto.Paiment.PaimentRequest;
 import com.eventPro.api.Dto.Paiment.PaimentResponse;
 import com.eventPro.api.Entity.Client;
@@ -141,11 +142,18 @@ public class PaimentService {
         return paiementMapper.toResponse(finalSaved, finalTickets);
     }
 
+    @Transactional(readOnly = true)
     @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
     public PaimentResponse getById(UUID paimentId, HttpServletRequest httpRequest){
-        Client client = clientService.getAuthaunticatedClient(httpRequest);
-        Paiment paiment = paimentJpaRepository.findById(paimentId).orElseThrow(() -> new ResourceNotFoundException("Paiement not fount"));
-        List<Ticket> tickets = ticketJpaRepository.findAllByClientId(client.getId());
+        Paiment paiment = paimentJpaRepository.findById(paimentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Paiement not fount"));
+
+        UUID ownerId = paiment.getReservation().getClient().getId();
+        if (!CurrentUser.isAdmin() && !ownerId.equals(CurrentUser.id())) {
+            throw new AccessDeniedException("Ce paiement ne vous appartient pas");
+        }
+
+        List<Ticket> tickets = ticketJpaRepository.findAllByClientId(ownerId);
         return paiementMapper.toResponse(paiment, tickets);
     }
 }

@@ -106,6 +106,7 @@ services:
     ports:
       - "${KC_PORT:-8180}:8080"
     networks:
+      - default
       - iam-net
     volumes:
       - ./keycloak/eventpro-realm.json:/opt/keycloak/data/import/eventpro.json:ro
