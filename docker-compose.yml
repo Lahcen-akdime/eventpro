@@ -101,6 +101,8 @@ services:
       KC_DB_PASSWORD: "${KC_DB_PASSWORD:?KC_DB_PASSWORD manquant}"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: "${KC_ADMIN_PASSWORD:?KC_ADMIN_PASSWORD manquant}"
+      KEYCLOAK_ISSUER_URI: http://localhost:${KC_PORT:-8180}/realms/eventpro-realm
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/eventpro-realm/protocol/openid-connect/certs
     ports:
       - "${KC_PORT:-8180}:8080"
     networks:
