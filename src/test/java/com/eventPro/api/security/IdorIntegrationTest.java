@@ -2,7 +2,9 @@ package com.eventPro.api.security;
 
 import com.eventPro.api.Config.security.AuthenticatedUser;
 import com.eventPro.api.Config.security.keycloak.KeycloakJwtAuthenticationConverter;
+import com.eventPro.api.Entity.Event;
 import com.eventPro.api.Entity.Paiment;
+import com.eventPro.api.Entity.Promotion;
 import com.eventPro.api.Entity.Remboursement;
 import com.eventPro.api.Repository.*;
 import org.junit.jupiter.api.Test;
@@ -24,8 +26,9 @@ import java.util.UUID;
 import static org.mockito.Answers.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -88,6 +91,40 @@ class IdorIntegrationTest {
 
         mockMvc.perform(get("/api/v1/clients/refunds/{id}", refundId)
                         .with(authentication(clientA)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void organisateur_ne_peut_pas_creer_une_promotion_sur_levenement_dun_autre() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        Event event = mock(Event.class, RETURNS_DEEP_STUBS);
+        when(event.getOrganizer().getId()).thenReturn(UUID.randomUUID());
+        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
+
+        String body = """
+        {"code":"PROMO2027","typeReduction":"PERCENTAGE","valeurReduction":10,
+         "startDate":"2027-01-01T00:00:00","endDate":"2027-02-01T00:00:00",
+         "limiteUtilisation":100,"event_id":"%s"}""".formatted(eventId);
+
+        mockMvc.perform(post("/api/v1/organizers/promotions").contentType(APPLICATION_JSON).content(body)
+                        .with(authentication(authOf("kc-org-2", "org2@eventpro.local", "ORGANISATEUR"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void organisateur_ne_peut_pas_modifier_la_promotion_dun_autre() throws Exception {
+        UUID promoId = UUID.randomUUID();
+        Promotion promo = mock(Promotion.class, RETURNS_DEEP_STUBS);
+        when(promo.getEvent().getOrganizer().getId()).thenReturn(UUID.randomUUID());
+        when(promotionJpaRepository.findById(promoId)).thenReturn(Optional.of(promo));
+
+        String body = """
+        {"valeurReduction":15,"startDate":"2027-01-01T00:00:00",
+         "endDate":"2027-02-01T00:00:00","limiteUtilisation":50}""";
+
+        mockMvc.perform(put("/api/v1/organizers/promotions/{id}", promoId)
+                        .contentType(APPLICATION_JSON).content(body)
+                        .with(authentication(authOf("kc-org-2", "org2@eventpro.local", "ORGANISATEUR"))))
                 .andExpect(status().isForbidden());
     }
 }

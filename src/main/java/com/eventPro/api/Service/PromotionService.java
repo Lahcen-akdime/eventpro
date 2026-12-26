@@ -33,6 +33,7 @@ public class PromotionService {
     @PreAuthorize("hasAnyRole('ADMIN','ORGANISATEUR')")
     public PromotionResponse create(PromotionCreateRequest request){
         Event event = eventService.findEvent(request.event_id()) ;
+        eventService.isOwnerOrAdmin(event);
         Promotion promotion = Promotion.builder().code(request.code())
                                                 .typeReduction(request.typeReduction())
                                                 .valeurReduction(request.valeurReduction())
@@ -50,6 +51,7 @@ public class PromotionService {
 
     public Promotion findById(UUID id){
         Optional<Promotion> promotion = promotionJpaRepository.findById(id) ;
+        eventService.isOwnerOrAdmin(promotion.get().getEvent());
         if(!promotion.isPresent()){
             throw new ResourceNotFoundException("The promotion is not found");
         }

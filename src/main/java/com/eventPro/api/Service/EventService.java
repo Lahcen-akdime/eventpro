@@ -90,7 +90,7 @@ public class EventService {
         return eventMapper.toResponse(e);
     }
 
-    private void isOwnerOrAdmin(Event e) {
+    public void isOwnerOrAdmin(Event e) {
         if (CurrentUser.isAdmin()) return;
         if (!e.getOrganizer().getId().equals(CurrentUser.id())) {
             throw new AccessDeniedException("Vous n'etes pas proprietaire de cet evenement");

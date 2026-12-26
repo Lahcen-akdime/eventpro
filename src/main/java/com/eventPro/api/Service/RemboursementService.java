@@ -1,5 +1,6 @@
 package com.eventPro.api.Service;
 
+import com.eventPro.api.Config.security.Helper.CurrentUser;
 import com.eventPro.api.Dto.Remboursement.RemboursementRequest;
 import com.eventPro.api.Dto.Remboursement.RemboursementResponse;
 import com.eventPro.api.Entity.Client;
@@ -9,6 +10,7 @@ import com.eventPro.api.Entity.Enum.StatutPaiement;
 import com.eventPro.api.Entity.Enum.StatutRemboursement;
 import com.eventPro.api.Entity.Enum.StatutReservation;
 import com.eventPro.api.Entity.Reservation.Reservation;
+import com.eventPro.api.Exception.AccessDeniedException;
 import com.eventPro.api.Exception.InvalidOperationException;
 import com.eventPro.api.Exception.InvalidVDataException;
 import com.eventPro.api.Exception.ResourceNotFoundException;
@@ -24,6 +26,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import java.math.BigDecimal;
@@ -54,7 +57,7 @@ public class RemboursementService {
             throw new ResourceNotFoundException("Reservation not found");
         }
         if (!reservation.get().getClient().getId().equals(client.getId())) {
-            throw new InvalidVDataException("reservation not found");
+            throw new AccessDeniedException("reservation not found");
         }
  
         Paiment paiement = paimentJpaRepository
@@ -81,8 +84,15 @@ public class RemboursementService {
             return remboursementMapper.toResponse(saved);
     }
 
+    @Transactional(readOnly = true)
+    @PreAuthorize("hasAnyRole('ADMIN','CLIENT')")
     public RemboursementResponse getById(UUID refundId){
-        return remboursementMapper.toResponse(findById(refundId)) ;
+        Remboursement refund = findById(refundId);
+        UUID ownerId = refund.getPaiment().getReservation().getClient().getId();
+        if (!CurrentUser.isAdmin() && !ownerId.equals(CurrentUser.id())) {
+            throw new AccessDeniedException("Ce remboursement ne vous appartient pas");
+        }
+        return remboursementMapper.toResponse(refund);
     }
 
     public Remboursement findById(UUID refundId){

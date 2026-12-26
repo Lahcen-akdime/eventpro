@@ -11,12 +11,15 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultMatcher;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
+import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -51,24 +54,24 @@ class SecurityIntegrationTest {
         );
     }
 
-    @Test // TI-01
+    @Test
     void catalogue_public_sans_token() throws Exception {
         mockMvc.perform(get("/api/v1/events"))
                 .andExpect(status().isOk());
     }
 
-    @Test // TI-02
+    @Test
     void creation_evenement_sans_token_donne_401() throws Exception {
         mockMvc.perform(post("/api/v1/events")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType(APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isUnauthorized());
     }
 
-    @Test // TI-03
+    @Test
     void creation_evenement_par_un_client_donne_403() throws Exception {
         mockMvc.perform(post("/api/v1/events")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType(APPLICATION_JSON)
                         .content("{}")
                         .with(tokenOf(
                                 "kc-client-1",
@@ -78,10 +81,10 @@ class SecurityIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
-    @Test // TI-04
+    @Test
     void creation_evenement_par_un_organisateur_passe_la_securite() throws Exception {
         mockMvc.perform(post("/api/v1/events")
-                        .contentType(MediaType.APPLICATION_JSON)
+                        .contentType(APPLICATION_JSON)
                         .content("{}")
                         .with(tokenOf(
                                 "kc-org-1",
@@ -96,5 +99,20 @@ class SecurityIntegrationTest {
         mockMvc.perform(get("/api/v1/users/me")
                         .header("Authorization", "Bearer abc.def.ghi"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void organisateur_cree_un_evenement_201() throws Exception {
+        String body = """
+        {"title":"Concert test","description":"Test","place":"Agadir","capacite":100,
+         "startDate":"2027-02-10T20:00:00","endDate":"2027-02-10T23:00:00",
+         "openDate":"2026-12-20T09:00:00","closeDate":"2027-02-09T18:00:00",
+         "categories":[{"name":"Standard","unitPrice":100.00,"totalQuantity":50,"MaxPerClient":4}]}""";
+
+        mockMvc.perform(post("/api/v1/events").contentType(APPLICATION_JSON).content(body)
+                        .with(tokenOf("kc-org-1", "o1@eventpro.local", "ORGANISATEUR")))
+                .andExpect(status().isCreated())
+                .andExpect((ResultMatcher) jsonPath("$.state").value("DRAFT"))
+                .andExpect((ResultMatcher) jsonPath("$.id").exists());
     }
 }
