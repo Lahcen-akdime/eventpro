@@ -38,6 +38,13 @@ services:
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-eventpro}
       DB_USERNAME: ${POSTGRES_USER:-eventpro}
       DB_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant}"
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET manquant}"
+      JWT_ACCESS_EXPIRATION_MS: ${JWT_ACCESS_EXPIRATION_MS:-900000}
+      JWT_REFRESH_EXPIRATION_MS: ${JWT_REFRESH_EXPIRATION_MS:-604800000}
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:4200}"
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8080/realms/eventpro-realm}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/eventpro-realm/protocol/openid-connect/certs}
+      KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-eventpro-api}
       ADMIN_NAME: "${ADMIN_NAME:?ADMIN_NAME manquant}"
       ADMIN_EMAIL: "${ADMIN_EMAIL:?ADMIN_EMAIL manquant}"
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:?ADMIN_PASSWORD manquant}"

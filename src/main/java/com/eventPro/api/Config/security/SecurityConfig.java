@@ -1,9 +1,8 @@
 package com.eventPro.api.Config.security;
 
-import com.eventPro.api.Config.security.jwt.JwtAuthenticationFilter;
-import com.eventPro.api.Config.security.jwt.JwtService;
+
+import com.eventPro.api.Config.security.keycloak.KeycloakJwtAuthenticationConverter;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,7 +13,6 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -34,7 +32,9 @@ public class SecurityConfig {
     private final String ORGANISATEUR = SecurityAuthorities.ORGANISATEUR ;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfigurationSource corsConfigurationSource, JwtService jwtService)throws Exception{
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   CorsConfigurationSource corsConfigurationSource,
+                                                   KeycloakJwtAuthenticationConverter jwtConverter) throws Exception {
         http
                 .csrf(csrf->csrf.disable())
                 .sessionManagement(session->session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -46,7 +46,6 @@ public class SecurityConfig {
                                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/api/v1/events", "/api/v1/events/*").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/", "/actuator/health").permitAll()
-                                .requestMatchers(HttpMethod.POST, "/api/auth/**").permitAll()
                                 .requestMatchers("/error").permitAll()
 
                                 .requestMatchers("/api/v1/admin/**").hasRole(ADMIN)
@@ -78,7 +77,10 @@ public class SecurityConfig {
                                 .requestMatchers("/api/v1/organizers/**").hasRole(ORGANISATEUR)
 
                                 .anyRequest().authenticated())
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class)
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter))
+                        .authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(deniedHandler))
 
                 .cors(cors->cors.configurationSource(corsConfigurationSource))
                 .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(deniedHandler));
