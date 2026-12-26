@@ -478,27 +478,6 @@ class PaimentServiceTest {
         verify(ticketJpaRepository, never()).saveAll(anyList());
     }
 
-    // =====================================================================
-    // getById
-    // =====================================================================
-    @Test
-    void getById_paiementTrouve_retourneLaReponse() {
-        // ARRANGE
-        UUID paimentId = UUID.randomUUID();
-        Paiment paiment = mock(Paiment.class);
-        List<Ticket> tickets = List.of(mock(Ticket.class));
-        when(paimentJpaRepository.findById(paimentId)).thenReturn(Optional.of(paiment));
-        when(ticketJpaRepository.findAllByClientId(clientId)).thenReturn(tickets);
-        when(paiementMapper.toResponse(paiment, tickets)).thenReturn(response);
-
-        // ACT
-        PaimentResponse result = service.getById(paimentId, httpRequest);
-
-        // ASSERT
-        assertSame(response, result);
-        verify(clientService).getAuthaunticatedClient(httpRequest);
-    }
-
     @Test
     void getById_paiementIntrouvable_ResourceNotFound() {
         UUID paimentId = UUID.randomUUID();

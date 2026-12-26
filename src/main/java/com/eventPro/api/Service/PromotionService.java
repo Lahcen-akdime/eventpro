@@ -50,11 +50,11 @@ public class PromotionService {
     }
 
     public Promotion findById(UUID id){
-        Optional<Promotion> promotion = promotionJpaRepository.findById(id) ;
-        eventService.isOwnerOrAdmin(promotion.get().getEvent());
+        Optional<Promotion> promotion = promotionJpaRepository.findById(id);
         if(!promotion.isPresent()){
             throw new ResourceNotFoundException("The promotion is not found");
         }
+        eventService.isOwnerOrAdmin(promotion.get().getEvent());
         return promotion.get() ;
     }
 

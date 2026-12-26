@@ -2,11 +2,15 @@ package com.eventPro.api.security;
 
 import com.eventPro.api.Config.security.AuthenticatedUser;
 import com.eventPro.api.Config.security.keycloak.KeycloakJwtAuthenticationConverter;
+import com.eventPro.api.Dto.Ticket.TicketVerificationResponse;
 import com.eventPro.api.Entity.Event;
 import com.eventPro.api.Entity.Paiment;
 import com.eventPro.api.Entity.Promotion;
 import com.eventPro.api.Entity.Remboursement;
+import com.eventPro.api.Entity.Reservation.Reservation;
+import com.eventPro.api.Exception.TicketAlreadyUsedException;
 import com.eventPro.api.Repository.*;
+import com.eventPro.api.Service.TicketService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -51,6 +55,35 @@ class IdorIntegrationTest {
     EventJpaRepository eventJpaRepository;
     @MockitoBean
     PromotionJpaRepository promotionJpaRepository;
+    @MockitoBean
+    TicketService ticketService;
+
+    @Test // TI-07 (= KC-15)
+    void deuxieme_scan_du_meme_billet_donne_409() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        var ok = new TicketVerificationResponse(UUID.randomUUID(), "CODE-1", null, true, "Ticket scanne avec succes");
+        when(ticketService.scan(eventId, "CODE-1"))
+                .thenReturn(ok)                                                  // 1er appel : OK
+                .thenThrow(new TicketAlreadyUsedException("Ticket already used")); // 2e appel : déjà utilisé
+
+        Authentication agent = authOf("kc-agent-1", "agent1@eventpro.local", "AGENT");
+        String body = "{\"code\":\"CODE-1\"}";
+
+        mockMvc.perform(post("/api/v1/events/{id}/tickets/scan", eventId)
+                        .contentType(APPLICATION_JSON).content(body).with(authentication(agent)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/events/{id}/tickets/scan", eventId)
+                        .contentType(APPLICATION_JSON).content(body).with(authentication(agent)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test // KC-14
+    void client_ne_peut_pas_scanner_un_billet() throws Exception {
+        mockMvc.perform(post("/api/v1/events/{id}/tickets/scan", UUID.randomUUID())
+                        .contentType(APPLICATION_JSON).content("{\"code\":\"X\"}")
+                        .with(authentication(authOf("kc-client-a", "a@eventpro.local", "CLIENT"))))
+                .andExpect(status().isForbidden());
+    }
 
     // Fabrique un utilisateur connecté, comme si Keycloak avait émis son token
     private Authentication authOf(String sub, String email, String... roles) {
@@ -125,6 +158,35 @@ class IdorIntegrationTest {
         mockMvc.perform(put("/api/v1/organizers/promotions/{id}", promoId)
                         .contentType(APPLICATION_JSON).content(body)
                         .with(authentication(authOf("kc-org-2", "org2@eventpro.local", "ORGANISATEUR"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void organisateur_ne_peut_pas_modifier_levenement_dun_autre() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        Event event = mock(Event.class, RETURNS_DEEP_STUBS);
+        when(event.getOrganizer().getId()).thenReturn(UUID.randomUUID());
+        when(eventJpaRepository.findById(eventId)).thenReturn(Optional.of(event));
+
+        String body = """
+        {"title":"Nouveau titre","description":"d","place":"Agadir",
+         "startDate":"2027-02-10T20:00:00","endDate":"2027-02-10T23:00:00",
+         "openDate":"2026-12-20T09:00:00","closeDate":"2027-02-09T18:00:00"}""";
+
+        mockMvc.perform(put("/api/v1/events/{id}", eventId).contentType(APPLICATION_JSON).content(body)
+                        .with(authentication(authOf("kc-org-2", "org2@eventpro.local", "ORGANISATEUR"))))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void client_ne_peut_pas_lire_la_reservation_dun_autre_client() throws Exception {
+        UUID reservationId = UUID.randomUUID();
+        Reservation reservation = mock(Reservation.class, RETURNS_DEEP_STUBS);
+        when(reservation.getClient().getId()).thenReturn(UUID.randomUUID());
+        when(reservationJpaRepository.findById(reservationId)).thenReturn(Optional.of(reservation));
+
+        mockMvc.perform(get("/api/v1/clients/reservations/{id}", reservationId)
+                        .with(authentication(authOf("kc-client-a", "a@eventpro.local", "CLIENT"))))
                 .andExpect(status().isForbidden());
     }
 }

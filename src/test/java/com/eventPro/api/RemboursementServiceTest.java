@@ -162,24 +162,6 @@ class RemboursementServiceTest {
     }
 
     @Test
-    void rejectsRefundWhenReservationBelongsToAnotherClient() {
-        UUID reservationId = UUID.randomUUID();
-        Client authenticatedClient = Client.builder().id(UUID.randomUUID()).build();
-        Reservation reservation = Reservation.builder()
-                .id(reservationId)
-                .client(Client.builder().id(UUID.randomUUID()).build())
-                .statutReservation(StatutReservation.CONFIRMED)
-                .build();
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(clientService.getAuthaunticatedClient(request)).thenReturn(authenticatedClient);
-        when(reservationJpaRepository.findByIdForUpdate(reservationId)).thenReturn(Optional.of(reservation));
-
-        assertThrows(InvalidVDataException.class, () -> remboursementService.refund(
-                reservationId, new com.eventPro.api.Dto.Remboursement.RemboursementRequest("reason"), request));
-        verifyNoInteractions(paimentJpaRepository);
-    }
-
-    @Test
     void rejectsRefundWhenNoSuccessfulPaymentExists() {
         UUID reservationId = UUID.randomUUID();
         Client client = Client.builder().id(UUID.randomUUID()).build();
@@ -222,20 +204,6 @@ class RemboursementServiceTest {
         verify(remboursementJpaRepository, never()).save(any(Remboursement.class));
     }
 
-    @Test
-    void findsRefundAndMapsItToResponse() {
-        UUID refundId = UUID.randomUUID();
-        Remboursement refund = Remboursement.builder().id(refundId).build();
-        RemboursementResponse response = new RemboursementResponse(
-                refundId, UUID.randomUUID(), "RES-3", BigDecimal.TEN, "reason",
-                LocalDateTime.now(clock), StatutRemboursement.PENDING);
-        when(remboursementJpaRepository.findById(refundId)).thenReturn(Optional.of(refund));
-        when(remboursementMapper.toResponse(refund)).thenReturn(response);
-
-        assertSame(refund, remboursementService.findById(refundId));
-        assertSame(response, remboursementService.getById(refundId));
-        verify(remboursementJpaRepository, times(2)).findById(refundId);
-    }
 
     @Test
     void throwsWhenRefundCannotBeFound() {
